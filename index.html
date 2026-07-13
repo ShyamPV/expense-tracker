@@ -396,6 +396,24 @@ h1{font-size:24px;font-weight:700;margin-bottom:4px;}
       </div>
     </div>
 
+    <!-- Main categories pie -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title">Spending by main category</span>
+          <span style="font-size:12px;color:var(--text3);">Subcategories rolled up</span>
+        </div>
+        <div class="chart-wrap"><canvas id="mainCatPieChart"></canvas></div>
+        <div class="legend" id="mainCatPieLegend"></div>
+      </div>
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title">Main category breakdown</span>
+        </div>
+        <div id="mainCatBars" style="display:flex;flex-direction:column;gap:10px;margin-top:.25rem;"></div>
+      </div>
+    </div>
+
     <!-- Period breakdown -->
     <div class="card">
       <div class="card-title" id="breakdownTitle">Period breakdown</div>
@@ -738,7 +756,7 @@ let txTab='all', txSearch='', txCatFilterVal='', txPage=1;
 let dashTxSearch='', dashTxTypeFilter='', dashTxPage=1;
 
 // Charts
-let pieChart,barChart,netChart,savingsRateChart,trendChart,stackedCatChart,yoyChart;
+let pieChart,barChart,netChart,savingsRateChart,trendChart,stackedCatChart,yoyChart,mainCatPieChart;
 // Budgets: {catName: monthlyLimit}
 let budgets={};
 // Recurring cache
@@ -1516,6 +1534,7 @@ function refreshDashboard(){
   buildBarChart();
   buildNetChart();
   buildCatList();
+  buildMainCatPieChart();
   buildBreakdown();
   buildPeriodTxCard();
   updateChartTitles();
@@ -1584,6 +1603,67 @@ function buildPieChart(){
       <span style="color:#aaa">${pct}%</span>
     </span>`;
   }).join('');
+}
+
+function buildMainCatPieChart(){
+  // Roll up all expenses to main categories only
+  const totals={};
+  getDashBaseTx().filter(t=>t.type==='expense').forEach(t=>{
+    const cat=t.category||'Unset';
+    // find main category — if cat is a subcategory, use parent; else use cat itself
+    const main=getCatParent(cat);
+    totals[main]=(totals[main]||0)+Math.abs(t.amount);
+  });
+  const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+  const total=sorted.reduce((s,e)=>s+e[1],0);
+  const labels=sorted.map(e=>e[0]);
+  const data=sorted.map(e=>e[1]);
+  const colors=labels.map(l=>getCatColor(l));
+
+  if(mainCatPieChart)mainCatPieChart.destroy();
+  mainCatPieChart=new Chart(document.getElementById('mainCatPieChart'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'transparent',hoverOffset:6}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'58%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          label:ctx=>{
+            const pct=total>0?((ctx.raw/total)*100).toFixed(1):'0';
+            return ` ${ctx.label}: ${fmt(ctx.raw)} (${pct}%)`;
+          }
+        }}
+      }
+    }
+  });
+
+  // Legend
+  document.getElementById('mainCatPieLegend').innerHTML=sorted.map(([name,amt])=>{
+    const pct=total>0?((amt/total)*100).toFixed(1):'0';
+    return`<span class="legend-item" style="min-width:140px;justify-content:space-between;gap:8px;">
+      <span style="display:flex;align-items:center;gap:4px;"><span class="legend-dot" style="background:${getCatColor(name)}"></span>${name}</span>
+      <span style="color:var(--text3)">${pct}%</span>
+    </span>`;
+  }).join('');
+
+  // Bar breakdown (right card)
+  const max=sorted[0]?sorted[0][1]:1;
+  document.getElementById('mainCatBars').innerHTML=sorted.map(([name,amt])=>{
+    const pct=total>0?Math.round((amt/total)*100):0;
+    const color=getCatColor(name);
+    // count subcategories that contributed
+    const subs=categories.find(c=>c.name===name)?.subs||[];
+    const activeSubs=subs.filter(s=>getDashBaseTx().some(t=>t.type==='expense'&&t.category===s));
+    return`<div style="min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;">
+        <span style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${color}">${name}</span>
+        <span style="font-size:12px;color:var(--text3);white-space:nowrap">${pct}% · ${fmt(amt)}</span>
+      </div>
+      <div class="cat-bar"><div class="cat-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      ${activeSubs.length?`<div style="font-size:11px;color:var(--text4);margin-top:2px;">${activeSubs.join(' · ')}</div>`:''}
+    </div>`;
+  }).join('<div style="height:2px"></div>');
 }
 
 function getSubPeriods(){
@@ -2111,15 +2191,84 @@ function populateTrendCatSelect(){
   const sel=document.getElementById('trendCatSelect');
   const cats=[...new Set(allTx.filter(t=>t.type==='expense'&&t.category).map(t=>t.category))].sort();
   const prev=sel.value;
-  sel.innerHTML=cats.map(c=>`<option value="${c}"${c===prev?' selected':''}>${c}</option>`).join('');
-  if(!sel.value&&cats.length)sel.value=cats[0];
+  sel.innerHTML=`<option value="__all__"${prev==='__all__'||!prev?' selected':''}>All categories</option>`
+    +cats.map(c=>`<option value="${c}"${c===prev?' selected':''}>${c}</option>`).join('');
+  if(!sel.value)sel.value='__all__';
   sel.onchange=buildTrendChart;
 }
 
 function buildTrendChart(){
-  const cat=document.getElementById('trendCatSelect')?.value;
-  if(!cat){if(trendChart){trendChart.destroy();trendChart=null;}return;}
+  const cat=document.getElementById('trendCatSelect')?.value||'__all__';
+  const isAll=cat==='__all__';
+
+  // Build monthly group data
   const groups={};
+  // For "all" mode build one dataset per top category (stacked-line style)
+  if(isAll){
+    // collect all months
+    const months=[...new Set(allTx.filter(t=>t.type==='expense'&&t.dateObj).map(t=>{
+      const d=t.dateObj;return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    }))].sort();
+    // get top 6 categories by total
+    const catTotals={};
+    allTx.filter(t=>t.type==='expense'&&t.category).forEach(t=>{
+      catTotals[t.category]=(catTotals[t.category]||0)+Math.abs(t.amount);
+    });
+    const topCats=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).slice(0,6).map(e=>e[0]);
+    const labels=months.map(k=>{const[y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleString('default',{month:'short',year:'2-digit'});});
+    // also a "Total" line
+    const totalByMonth={};
+    allTx.filter(t=>t.type==='expense'&&t.dateObj).forEach(t=>{
+      const d=t.dateObj;const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      totalByMonth[k]=(totalByMonth[k]||0)+Math.abs(t.amount);
+    });
+    const totalVals=months.map(m=>totalByMonth[m]||0);
+    const avgTotal=totalVals.length?totalVals.reduce((s,v)=>s+v,0)/totalVals.length:0;
+    const datasets=[
+      // total line bold on top
+      {label:'Total',data:totalVals,
+       borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,.07)',
+       fill:true,tension:.35,pointRadius:4,pointBackgroundColor:'#378ADD',
+       pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2.5,order:0},
+      // avg dashed
+      {label:'Avg',data:totalVals.map(()=>avgTotal),
+       borderColor:'#aaa',borderDash:[4,4],borderWidth:1.5,
+       pointRadius:0,fill:false,tension:0,order:99},
+      // per-category thin lines
+      ...topCats.map(c=>{
+        const color=getCatColor(c);
+        const vals=months.map(mk=>{
+          return allTx.filter(t=>t.type==='expense'&&t.category===c&&t.dateObj&&
+            `${t.dateObj.getFullYear()}-${String(t.dateObj.getMonth()+1).padStart(2,'0')}`===mk)
+            .reduce((s,t)=>s+Math.abs(t.amount),0);
+        });
+        return{label:c,data:vals,borderColor:color,backgroundColor:'transparent',
+          fill:false,tension:.35,pointRadius:3,pointBackgroundColor:color,
+          pointBorderColor:'#fff',pointBorderWidth:1,borderWidth:1.5,order:1};
+      })
+    ];
+    if(trendChart)trendChart.destroy();
+    trendChart=new Chart(document.getElementById('trendChart'),{
+      type:'line',data:{labels,datasets},
+      options:{responsive:true,maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{
+          legend:{display:true,position:'bottom',labels:{font:{size:11},boxWidth:10,padding:8,color:()=>chartTheme().fg}},
+          tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}
+        },
+        scales:{
+          x:{grid:{display:false},ticks:{font:{size:11},maxRotation:45,color:()=>chartTheme().fg}},
+          y:{grid:{color:()=>chartTheme().grid},border:{display:false},
+            ticks:{font:{size:11},callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v),color:()=>chartTheme().fg}}
+        }
+      }
+    });
+    const badge=document.getElementById('trendAvgBadge');
+    if(badge)badge.textContent=`avg ${fmt(avgTotal)}/mo total`;
+    return;
+  }
+
+  // Single category mode
   allTx.filter(t=>t.type==='expense'&&t.category===cat).forEach(t=>{
     if(!t.dateObj)return;
     const d=t.dateObj;
@@ -2131,12 +2280,12 @@ function buildTrendChart(){
   const vals=sorted.map(([,v])=>v);
   const avg=vals.length?vals.reduce((s,v)=>s+v,0)/vals.length:0;
   const color=getCatColor(cat);
-  // budget line if set
   const budget=budgets[cat];
   const datasets=[{
     label:cat,data:vals,
     borderColor:color,backgroundColor:color+'18',
-    fill:true,tension:.35,pointRadius:5,pointBackgroundColor:vals.map(v=>v>avg*1.3?'#D85A30':color),
+    fill:true,tension:.35,pointRadius:5,
+    pointBackgroundColor:vals.map(v=>v>avg*1.3?'#D85A30':color),
     pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2.5
   },{
     label:'Monthly avg',data:vals.map(()=>avg),
@@ -2154,7 +2303,7 @@ function buildTrendChart(){
     options:{responsive:true,maintainAspectRatio:false,
       interaction:{mode:'index',intersect:false},
       plugins:{legend:{display:false},
-        tooltip:{callbacks:{label:ctx=>ctx.dataset.label===cat?`${cat}: ${fmt(ctx.raw)}`:ctx.dataset.label===budget?`Budget: ${fmt(ctx.raw)}`:`Avg: ${fmt(ctx.raw)}`}}
+        tooltip:{callbacks:{label:ctx=>ctx.dataset.label===cat?`${cat}: ${fmt(ctx.raw)}`:ctx.dataset.label==='Budget'?`Budget: ${fmt(ctx.raw)}`:`Avg: ${fmt(ctx.raw)}`}}
       },
       scales:{
         x:{grid:{display:false},ticks:{font:{size:11},maxRotation:45,color:()=>chartTheme().fg}},
