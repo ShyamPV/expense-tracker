@@ -131,6 +131,12 @@ h1{font-size:24px;font-weight:700;margin-bottom:4px;}
 /* Chips */
 .chips-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.85rem;align-items:center;}
 .chip{padding:4px 11px;font-size:12px;font-weight:500;border-radius:99px;border:1.5px solid transparent;cursor:pointer;transition:all .15s;user-select:none;}
+.cat-filter-group{display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+.cat-filter-section{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--bg3);}
+.cat-filter-section-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.cat-filter-list{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;min-height:24px;max-height:120px;overflow-x:auto;overflow-y:hidden;padding-right:4px;white-space:nowrap;}
+.cat-filter-list::-webkit-scrollbar{height:6px;}
+.cat-filter-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:999px;}
 .chip.cheque{background:#EBF4FD;color:#185FA5;border-color:#c5dcf5;}
 .chip.cheque.off{background:var(--bg4);color:var(--text4);border-color:var(--border2);}
 .chip.joint{background:#F0F9F4;color:#1D7A57;border-color:#b8e8d4;}
@@ -138,7 +144,9 @@ h1{font-size:24px;font-weight:700;margin-bottom:4px;}
 .chip.savings{background:#FEF6E9;color:#966010;border-color:#f5dfa8;}
 .chip.savings.off{background:var(--bg4);color:var(--text4);border-color:var(--border2);}
 .chip.cat-chip{background:var(--bg4);color:var(--text5);border-color:var(--border2);}
-.chip.cat-chip.on{background-color:currentColor;color:#fff!important;border-color:currentColor!important;}
+.chip.cat-chip.on{background:var(--bg2);color:var(--text)!important;border-color:var(--border2)!important;box-shadow:inset 0 0 0 1px var(--border2);}
+.chip.cat-chip.all{background:var(--bg3);color:var(--text3);border-color:var(--border2);font-weight:600;}
+.chip.cat-chip.all.active{background:var(--bg2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border2);}
 .chip-sep{width:1px;height:18px;background:var(--border2);margin:0 2px;flex-shrink:0;}
 
 /* Metrics */
@@ -360,10 +368,23 @@ h1{font-size:24px;font-weight:700;margin-bottom:4px;}
       </div>
 
       <!-- Category filter — always shown, empty message when no data -->
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <span style="font-size:12px;color:#888;white-space:nowrap;min-width:60px;">Category:</span>
-        <div id="dashCatChips" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-height:26px;">
-          <span style="font-size:12px;color:#ccc;font-style:italic;">No categories yet</span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;align-items:flex-start;">
+        <span style="font-size:12px;color:#888;white-space:nowrap;min-width:60px;margin-top:4px;">Category:</span>
+        <div id="dashCatChips" class="cat-filter-group" style="flex:1;min-width:0;">
+          <div class="cat-filter-section">
+            <div class="cat-filter-section-title">
+              <span>Available</span>
+              <span style="font-size:10px;color:var(--text4);font-weight:500;">click to select</span>
+            </div>
+            <div class="cat-filter-list" id="dashCatAvailable"></div>
+          </div>
+          <div class="cat-filter-section">
+            <div class="cat-filter-section-title">
+              <span>Selected</span>
+              <span style="font-size:10px;color:var(--text4);font-weight:500;">click to remove</span>
+            </div>
+            <div class="cat-filter-list" id="dashCatSelected"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -781,6 +802,25 @@ let recurringGroups=[];
 let selectedColor=CAT_COLORS[0];
 let pendingSlot=null,pendingRows=[],pendingHdrs=[];
 
+function getTxIdentity(tx){
+  if(!tx) return '';
+  return tx.fp || tx.id || `${tx.account||''}|${tx.date||''}|${tx.combined||''}|${tx.amount ?? ''}`;
+}
+
+function rebuildAccountDataFromSavedTxMap(){
+  initAccountData();
+  const seen=new Set();
+  Object.values(savedTxMap).forEach(tx=>{
+    if(!tx) return;
+    hydrateTx(tx);
+    const key=getTxIdentity(tx);
+    if(seen.has(key)) return;
+    seen.add(key);
+    if(!accountData[tx.account]) accountData[tx.account]=[];
+    accountData[tx.account].push(tx);
+  });
+}
+
 // ═══════════════════════════════════════════════════════
 // PERSIST
 // ═══════════════════════════════════════════════════════
@@ -799,7 +839,7 @@ function saveState(){
 function initAccountData(){
   // build accountData keys from current ACCOUNTS list
   const fresh={};
-  ACCOUNTS.forEach(a=>{fresh[a.id]=accountData[a.id]||[];});
+  ACCOUNTS.forEach(a=>{fresh[a.id]=[];});
   accountData=fresh;
   dashAcctFilter=new Set(ACCOUNTS.map(a=>a.id));
   txAcctFilter=new Set(ACCOUNTS.map(a=>a.id));
@@ -820,16 +860,8 @@ function loadState(){
     if(x)xferKeywords=JSON.parse(x);
     if(s){
       savedTxMap=JSON.parse(s);
-      // init accountData then fill from savedTxMap
-      initAccountData();
-      Object.values(savedTxMap).forEach(tx=>{
-        hydrateTx(tx);
-        if(!accountData[tx.account]) accountData[tx.account]=[];
-        accountData[tx.account].push(tx);
-      });
-    } else {
-      initAccountData();
     }
+    rebuildAccountDataFromSavedTxMap();
   }catch(e){ initAccountData(); }
   if(!categories.length) categories=[
     {name:'Food & Groceries',color:'#D85A30',subs:['Groceries','Dining Out','Coffee','Takeaways']},
@@ -975,13 +1007,7 @@ document.getElementById('importSettingsFile').onchange=async e=>{
         else if(!savedTxMap[fp].category && tx.category) savedTxMap[fp].category=tx.category;
       });
     }
-    // rebuild accountData from savedTxMap — use initAccountData so dynamic accounts are respected
-    initAccountData();
-    Object.values(savedTxMap).forEach(tx=>{
-      hydrateTx(tx); // always re-parse dateObj — JSON turns Date into a string
-      if(!accountData[tx.account]) accountData[tx.account]=[];
-      accountData[tx.account].push(tx);
-    });
+    rebuildAccountDataFromSavedTxMap();
     saveState();
     rebuildAllTx();
     renderAll();
@@ -1014,8 +1040,8 @@ document.getElementById('resetAllBtn').onclick=()=>{
 
 function updateSavedTxInfo(){
   const n=Object.keys(savedTxMap).length;
-  document.getElementById('savedTxInfo').textContent=
-    `${n} transaction${n!==1?'s':''} saved across all accounts. New imports are deduplicated against this list.`;
+  const el=document.getElementById('savedTxInfo');
+  if(el) el.textContent=`${n} transaction${n!==1?'s':''} saved across all accounts. New imports are deduplicated against this list.`;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1267,7 +1293,7 @@ document.getElementById('mapConfirmBtn').onclick=()=>{
   if(!amtC){alert('Please map the Amount column.');return;}
 
   let newCount=0, dupCount=0;
-  const newRows=[];
+  const seenImportKeys=new Set();
 
   pendingRows.forEach((r,i)=>{
     const rawAmt=(r[amtC]||'0').replace(/[^0-9.\-]/g,'');
@@ -1278,13 +1304,17 @@ document.getElementById('mapConfirmBtn').onclick=()=>{
     const dateStr=(dateC?r[dateC]:'').trim();
     const combined=(payee+' '+memo).trim();
     const fp=`${pendingSlot}|${dateStr}|${combined}|${amt}`;
+    const importKey=`${pendingSlot}|${dateStr}|${combined}|${amt}|${i}`;
+
+    if(seenImportKeys.has(importKey)){dupCount++; return;}
+    seenImportKeys.add(importKey);
 
     if(savedTxMap[fp]){
       // already exists — restore with latest category
       const existing=savedTxMap[fp];
       existing.type=isXfer(combined)?'transfer':amt>=0?'income':'expense';
-      if(!existing.category||existing.category==='')existing.category=applyCategoryRules(existing);
-      newRows.push(existing);
+      if(existing.type==='transfer') existing.category='Transfer';
+      else if(!existing.category||existing.category==='') existing.category=applyCategoryRules(existing);
       dupCount++;
     } else {
       const tx={
@@ -1296,12 +1326,10 @@ document.getElementById('mapConfirmBtn').onclick=()=>{
       };
       tx.category=tx.type==='transfer'?'Transfer':applyCategoryRules(tx);
       savedTxMap[fp]=tx;
-      newRows.push(tx);
       newCount++;
     }
   });
 
-  accountData[pendingSlot]=newRows;
   saveState();
   rebuildAllTx();
   renderUploadSlots();
@@ -1347,16 +1375,19 @@ function applyCategoryRules(t){
 // REBUILD ALL TX
 // ═══════════════════════════════════════════════════════
 function rebuildAllTx(){
+  rebuildAccountDataFromSavedTxMap();
   allTx=[];
-  // include any orphan accounts (from import) not in current ACCOUNTS list
-  const allAcctIds=new Set([...ACCOUNTS.map(a=>a.id),...Object.keys(accountData)]);
-  allAcctIds.forEach(id=>{
-    (accountData[id]||[]).forEach(t=>{
-      t.type=isXfer(t.combined)?'transfer':t.amount>=0?'income':'expense';
-      if(t.type==='transfer')t.category='Transfer';
-      else if(!t.category)t.category=applyCategoryRules(t);
-      allTx.push(t);
-    });
+  const seenTxKeys=new Set();
+  Object.values(savedTxMap).forEach(tx=>{
+    if(!tx) return;
+    hydrateTx(tx);
+    const key=getTxIdentity(tx);
+    if(seenTxKeys.has(key)) return;
+    seenTxKeys.add(key);
+    tx.type=isXfer(tx.combined||'')?'transfer':tx.amount>=0?'income':'expense';
+    if(tx.type==='transfer') tx.category='Transfer';
+    else if(!tx.category) tx.category=applyCategoryRules(tx);
+    allTx.push(tx);
   });
   allTx.sort((a,b)=>{
     if(!a.dateObj&&!b.dateObj)return 0;
@@ -1464,27 +1495,41 @@ function renderDashAcctChips(){
 
 function buildDashCatChips(){
   const cats=[...new Set(allTx.filter(t=>t.type!=='transfer'&&t.category).map(t=>t.category))].sort();
+  const availableWrap=document.getElementById('dashCatAvailable');
+  const selectedWrap=document.getElementById('dashCatSelected');
   const wrap=document.getElementById('dashCatChips');
   if(!cats.length){
-    wrap.innerHTML='<span style="font-size:12px;color:#ccc;font-style:italic;">No categories yet</span>';
+    availableWrap.innerHTML='<span style="font-size:12px;color:#ccc;font-style:italic;">No categories yet</span>';
+    selectedWrap.innerHTML='';
     return;
   }
-  // build chips — no label prefix (label is in the HTML row already)
-  const activeCount=dashCatFilter.size;
-  wrap.innerHTML=cats.map(c=>{
-    const color=getCatColor(c);
-    const on=dashCatFilter.has(c);
-    return`<span class="chip cat-chip${on?' on':''}" data-cat="${c}"
-      style="${on?`background:${color}!important;border-color:${color}!important;color:#fff!important;`:`border-color:${color};color:${color};`}">${c}</span>`;
-  }).join('')
-  +(activeCount>0?`<button id="clearCatFilter" style="font-size:11px;color:#888;background:none;border:none;cursor:pointer;padding:2px 6px;font-family:inherit;text-decoration:underline;">Clear</button>`:'');
+
+  const selectedCats=[...dashCatFilter].sort();
+  const availableCats=cats.filter(c=>!dashCatFilter.has(c));
+
+  availableWrap.innerHTML=availableCats.length
+    ?availableCats.map(c=>{
+        const color=getCatColor(c);
+        return`<span class="chip cat-chip" data-cat="${c}" style="border-color:${color};color:${color};">${c}</span>`;
+      }).join('')
+    :'<span style="font-size:12px;color:#ccc;font-style:italic;">All categories selected</span>';
+
+  selectedWrap.innerHTML=selectedCats.length
+    ?selectedCats.map(c=>{
+        const color=getCatColor(c);
+        return`<span class="chip cat-chip on" data-cat="${c}" style="background:${color}12;border-color:${color}66;color:${color};">${c}</span>`;
+      }).join('')
+    :'<span style="font-size:12px;color:#ccc;font-style:italic;">No categories selected</span>';
+
   wrap.querySelectorAll('.chip.cat-chip[data-cat]').forEach(chip=>chip.onclick=()=>{
     const c=chip.dataset.cat;
-    if(dashCatFilter.has(c))dashCatFilter.delete(c);else dashCatFilter.add(c);
+    if(dashCatFilter.has(c)){
+      dashCatFilter.delete(c);
+    } else {
+      dashCatFilter.add(c);
+    }
     buildDashCatChips();refreshDashboard();
   });
-  const clr=document.getElementById('clearCatFilter');
-  if(clr)clr.onclick=()=>{dashCatFilter.clear();buildDashCatChips();refreshDashboard();};
 }
 
 function renderTxAcctChips(){
