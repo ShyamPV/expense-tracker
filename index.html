@@ -246,6 +246,21 @@ h1{font-size:24px;font-weight:700;margin-bottom:4px;}
 .page.active{display:block;}
 .info-box{font-size:13px;color:var(--text5);padding:10px 14px;background:var(--info-bg);border-radius:8px;margin-bottom:1rem;line-height:1.6;}
 .settings-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:.5rem;}
+/* Budget insights */
+.budget-alert{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;margin-bottom:6px;font-size:13px;}
+.budget-alert.over{background:color-mix(in srgb,#D85A30 10%,var(--bg2));border:1px solid color-mix(in srgb,#D85A30 25%,var(--bg2));}
+.budget-alert.near{background:color-mix(in srgb,#BA7517 10%,var(--bg2));border:1px solid color-mix(in srgb,#BA7517 25%,var(--bg2));}
+.budget-alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+.budget-alert-text{flex:1;line-height:1.5;}
+.budget-alert-title{font-weight:600;margin-bottom:2px;}
+.heatmap-cell{padding:5px 8px;text-align:right;border-radius:4px;white-space:nowrap;font-size:11px;cursor:default;}
+.heatmap-label{padding:6px 10px;font-weight:600;font-size:12px;text-align:left;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border3);}
+.heatmap-month{padding:5px 8px;font-size:11px;color:var(--text3);text-align:center;white-space:nowrap;border-bottom:1px solid var(--border3);}
+/* Budget edit inline */
+.budget-edit-row{display:flex;gap:6px;align-items:center;margin-top:8px;padding:8px 10px;background:var(--bg3);border-radius:8px;flex-wrap:wrap;}
+.budget-edit-row input{font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);outline:none;width:100px;}
+.budget-edit-row select{font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);outline:none;}
+
 /* Budget bars */
 .budget-item{padding:10px 0;border-bottom:1px solid var(--border4);}
 .budget-item:last-child{border-bottom:none;}
@@ -644,6 +659,35 @@ h1{font-size:24px;font-weight:700;margin-bottom:4px;}
       </div>
       <div class="chart-wrap" style="height:240px;"><canvas id="budgetChart"></canvas></div>
     </div>
+
+    <!-- Budget Insights -->
+    <div class="card">
+      <div class="card-title-row">
+        <span class="card-title">Budget insights</span>
+        <span style="font-size:12px;color:var(--text3);">Month-by-month performance</span>
+      </div>
+      <div id="budgetInsightsSummary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1rem;"></div>
+      <!-- Overspend alerts -->
+      <div id="budgetAlerts" style="margin-bottom:1rem;"></div>
+      <!-- Monthly trend per category -->
+      <div class="card-title-row" style="margin-bottom:.75rem;">
+        <span style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;">Monthly spend vs budget</span>
+        <select id="budgetInsightCatSel" class="period-select" style="min-width:160px;font-size:12px;padding:5px 8px;"></select>
+      </div>
+      <div class="chart-wrap" style="height:220px;"><canvas id="budgetInsightChart"></canvas></div>
+    </div>
+
+    <!-- Overspend heatmap table -->
+    <div class="card">
+      <div class="card-title">Overspend history</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">Monthly spend vs budget for each category. 
+        <span style="color:#1D9E75;font-weight:500;">Green = under</span> · 
+        <span style="color:#BA7517;font-weight:500;">Amber = near (80%+)</span> · 
+        <span style="color:#D85A30;font-weight:500;">Red = over budget</span></p>
+      <div style="overflow-x:auto;">
+        <table id="budgetHeatmap" style="border-collapse:collapse;font-size:12px;min-width:100%;"></table>
+      </div>
+    </div>
   </div>
 
   <!-- ══ RECURRING ══ -->
@@ -773,7 +817,7 @@ let txTab='all', txSearch='', txCatFilterVal='', txPage=1;
 let dashTxSearch='', dashTxTypeFilter='', dashTxPage=1;
 
 // Charts
-let pieChart,barChart,netChart,savingsRateChart,trendChart,stackedCatChart,yoyChart,mainCatPieChart;
+let pieChart,barChart,netChart,savingsRateChart,trendChart,stackedCatChart,yoyChart,mainCatPieChart,budgetInsightChart;
 // Budgets: {catName: monthlyLimit}
 let budgets={};
 // Recurring cache
@@ -1022,7 +1066,7 @@ document.querySelectorAll('.nav-btn').forEach(btn=>btn.onclick=()=>{
   document.getElementById('page-'+btn.dataset.page).classList.add('active');
   if(btn.dataset.page==='dashboard') refreshDashboard();
   if(btn.dataset.page==='insights') refreshInsights();
-  if(btn.dataset.page==='budgets'){renderBudgetCatSel();buildBudgetPeriodList();renderBudgetPeriodNav();renderBudgetList();buildBudgetChart();}
+  if(btn.dataset.page==='budgets'){renderBudgetCatSel();buildBudgetPeriodList();renderBudgetPeriodNav();renderBudgetList();buildBudgetChart();buildBudgetInsights();}
   if(btn.dataset.page==='recurring'){detectRecurring();renderRecurring();populateGsAcctFilter();}
   if(btn.dataset.page==='transactions'){renderTxAcctChips();buildTxTable();}
   if(btn.dataset.page==='categories'){renderCatTags();renderRules();renderCatSelects();}
@@ -2579,7 +2623,7 @@ function renderBudgetPeriodNav(){
 document.querySelectorAll('#budgetPeriodTabs .period-tab').forEach(btn=>btn.onclick=()=>{
   document.querySelectorAll('#budgetPeriodTabs .period-tab').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');budgetPeriodMode=btn.dataset.bperiod;
-  buildBudgetPeriodList();renderBudgetPeriodNav();renderBudgetList();buildBudgetChart();
+  buildBudgetPeriodList();renderBudgetPeriodNav();renderBudgetList();buildBudgetChart();buildBudgetInsights();
 });
 document.getElementById('budgetPeriodPrev').onclick=()=>{
   if(budgetPeriodIndex>0){budgetPeriodIndex--;budgetActivePeriod=budgetPeriodList[budgetPeriodIndex];
@@ -2677,16 +2721,66 @@ function renderBudgetList(){
             <span style="color:${barColor};font-weight:600">${fmt(used)}</span>
             <span style="color:var(--text4)"> / ${fmt(limit)}</span>
           </span>
+          <button class="btn btn-xs" onclick="toggleBudgetEdit(this,'${cat}')" data-cat="${cat}">Edit</button>
           <button class="btn btn-xs btn-danger del-budget" data-cat="${cat}">Remove</button>
         </div>
       </div>
       <div class="budget-bar-track"><div class="budget-bar-fill" style="width:${Math.min(100,pct)}%;background:${barColor};"></div></div>
       <div class="budget-pct" style="color:${barColor}">${over?`⚠ ${fmt(used-limit)} over (${pct}%)`:pct===0?'No spending recorded':`${pct}% used — ${fmt(limit-used)} remaining`}</div>
+      <div class="budget-edit-row" id="edit-row-${cat.replace(/[^a-z0-9]/gi,'_')}" style="display:none;">
+        <span style="font-size:12px;color:var(--text3);">Update:</span>
+        <select class="edit-freq-sel" data-cat="${cat}">
+          <option value="weekly"${e.weekly?'':''}>Weekly</option>
+          <option value="monthly"${e.monthly?' selected':''}>Monthly</option>
+        </select>
+        <input type="number" class="edit-amt-inp" data-cat="${cat}" placeholder="Amount" min="0" step="10"
+          value="${e.monthly||e.weekly||''}">
+        <button class="btn btn-primary btn-xs save-budget-edit" data-cat="${cat}">Save</button>
+        <button class="btn btn-xs cancel-budget-edit" data-cat="${cat}">Cancel</button>
+      </div>
     </div>`;
   }).join('');
   wrap.querySelectorAll('.del-budget').forEach(btn=>btn.onclick=()=>{
-    delete budgets[btn.dataset.cat];saveState();renderBudgetList();buildBudgetChart();
+    if(!confirm(`Remove budget for "${btn.dataset.cat}"?`))return;
+    delete budgets[btn.dataset.cat];saveState();renderBudgetList();buildBudgetChart();buildBudgetInsights();
   });
+
+  // Save edit
+  wrap.querySelectorAll('.save-budget-edit').forEach(btn=>{
+    btn.onclick=()=>{
+      const cat=btn.dataset.cat;
+      const freq=wrap.querySelector(`.edit-freq-sel[data-cat="${cat}"]`).value;
+      const amt=parseFloat(wrap.querySelector(`.edit-amt-inp[data-cat="${cat}"]`).value);
+      if(isNaN(amt)||amt<=0){alert('Enter a valid amount.');return;}
+      const existing=budgetEntry(cat);
+      if(freq==='weekly') budgets[cat]={weekly:amt,monthly:existing.monthly};
+      else                budgets[cat]={weekly:existing.weekly,monthly:amt};
+      saveState();renderBudgetList();buildBudgetChart();buildBudgetInsights();
+    };
+  });
+
+  // Cancel edit
+  wrap.querySelectorAll('.cancel-budget-edit').forEach(btn=>{
+    btn.onclick=()=>{
+      const id='edit-row-'+btn.dataset.cat.replace(/[^a-z0-9]/gi,'_');
+      const row=document.getElementById(id);
+      if(row)row.style.display='none';
+    };
+  });
+}
+
+// Toggle edit row visibility
+function toggleBudgetEdit(btn,cat){
+  const id='edit-row-'+cat.replace(/[^a-z0-9]/gi,'_');
+  const row=document.getElementById(id);
+  if(!row)return;
+  const open=row.style.display==='none'||row.style.display==='';
+  row.style.display=open?'flex':'none';
+  btn.textContent=open?'Cancel edit':'Edit';
+  if(open){
+    const inp=row.querySelector('.edit-amt-inp');
+    if(inp)inp.focus();
+  }
 }
 
 function buildBudgetChart(){
@@ -2717,6 +2811,193 @@ function buildBudgetChart(){
   });
 }
 
+// ── Budget Insights ─────────────────────────────────────────────────────────
+
+function buildBudgetInsights(){
+  const cats=Object.keys(budgets).filter(c=>budgetLimit(c)!==null);
+  if(!cats.length){
+    const s=document.getElementById('budgetInsightsSummary');
+    const a=document.getElementById('budgetAlerts');
+    if(s)s.innerHTML='';if(a)a.innerHTML='';
+    return;
+  }
+
+  // Build month list from all transactions
+  const monthKeys=[...new Set(allTx.filter(t=>t.type==='expense'&&t.dateObj).map(t=>{
+    const d=t.dateObj;return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  }))].sort();
+
+  // Per-category, per-month spend
+  const catMonthSpend={};
+  cats.forEach(cat=>{catMonthSpend[cat]={};});
+  allTx.filter(t=>t.type==='expense'&&t.dateObj).forEach(t=>{
+    const cat=t.category||'';
+    if(!catMonthSpend[cat])return;
+    const mk=`${t.dateObj.getFullYear()}-${String(t.dateObj.getMonth()+1).padStart(2,'0')}`;
+    catMonthSpend[cat][mk]=(catMonthSpend[cat][mk]||0)+Math.abs(t.amount);
+    // also accumulate to parent
+    const parent=categories.find(c=>(c.subs||[]).includes(cat));
+    if(parent&&catMonthSpend[parent.name]!==undefined){
+      catMonthSpend[parent.name][mk]=(catMonthSpend[parent.name][mk]||0)+Math.abs(t.amount);
+    }
+  });
+
+  // Stats: months over, months near, worst overspend
+  let totalOver=0,totalNear=0,worstCat='',worstAmt=0;
+  const overCats=[];
+  cats.forEach(cat=>{
+    const monthlyLim=budgetMonthly(cat);
+    if(!monthlyLim)return;
+    let catOver=0;
+    monthKeys.forEach(mk=>{
+      const spent=catMonthSpend[cat][mk]||0;
+      if(spent>monthlyLim)catOver++;
+    });
+    if(catOver>0){overCats.push({cat,catOver});totalOver+=catOver;}
+    // worst single-month overspend
+    monthKeys.forEach(mk=>{
+      const spent=catMonthSpend[cat][mk]||0;
+      const overage=spent-monthlyLim;
+      if(overage>worstAmt){worstAmt=overage;worstCat=cat;}
+    });
+  });
+
+  // Summary metrics
+  const summaryEl=document.getElementById('budgetInsightsSummary');
+  if(summaryEl){
+    const trackedMonths=monthKeys.length||1;
+    summaryEl.innerHTML=`
+      <div class="metric" style="flex:1"><div class="metric-label">Months tracked</div><div class="metric-value">${trackedMonths}</div></div>
+      <div class="metric" style="flex:1"><div class="metric-label">Budget categories</div><div class="metric-value">${cats.length}</div></div>
+      <div class="metric" style="flex:1"><div class="metric-label">Over-budget instances</div><div class="metric-value ${totalOver>0?'expense':''}">${totalOver}</div></div>
+      ${worstCat?`<div class="metric" style="flex:1"><div class="metric-label">Biggest overspend</div><div class="metric-value expense" style="font-size:15px;">${worstCat} +${fmt(worstAmt)}</div></div>`:''}`;
+  }
+
+  // Alerts
+  const alertsEl=document.getElementById('budgetAlerts');
+  if(alertsEl){
+    if(!overCats.length){
+      alertsEl.innerHTML=`<div style="font-size:13px;color:#1D9E75;padding:10px 14px;background:color-mix(in srgb,#1D9E75 10%,var(--bg2));border-radius:8px;border:1px solid color-mix(in srgb,#1D9E75 20%,var(--bg2));">✅ All categories are within budget across all tracked months.</div>`;
+    } else {
+      // Current month alert
+      const curMk=monthKeys[monthKeys.length-1];
+      const curAlerts=[];
+      cats.forEach(cat=>{
+        const monthlyLim=budgetMonthly(cat);
+        if(!monthlyLim)return;
+        const spent=catMonthSpend[cat][curMk]||0;
+        const pct=spent/monthlyLim*100;
+        if(spent>monthlyLim) curAlerts.push({cat,spent,limit:monthlyLim,pct,over:true});
+        else if(pct>=80)     curAlerts.push({cat,spent,limit:monthlyLim,pct,over:false});
+      });
+      const curMonthLabel=curMk?new Date(+curMk.split('-')[0],+curMk.split('-')[1]-1,1).toLocaleString('default',{month:'long',year:'numeric'}):'';
+      alertsEl.innerHTML=(curAlerts.length
+        ?curAlerts.map(a=>`
+          <div class="budget-alert ${a.over?'over':'near'}">
+            <span class="budget-alert-icon">${a.over?'🔴':'🟡'}</span>
+            <div class="budget-alert-text">
+              <div class="budget-alert-title">${a.cat} — ${a.over?'Over budget':'Near limit'} in ${curMonthLabel}</div>
+              Spent ${fmt(a.spent)} of ${fmt(a.limit)} limit (${Math.round(a.pct)}%)${a.over?` · ${fmt(a.spent-a.limit)} over`:''}
+            </div>
+          </div>`).join('')
+        :`<div style="font-size:13px;color:#1D9E75;padding:8px 12px;background:color-mix(in srgb,#1D9E75 10%,var(--bg2));border-radius:8px;">✅ No budget alerts for ${curMonthLabel}.</div>`)
+      +overCats.map(({cat,catOver})=>`
+        <div class="budget-alert over" style="margin-top:6px;">
+          <span class="budget-alert-icon">📊</span>
+          <div class="budget-alert-text">
+            <div class="budget-alert-title">${cat} — over budget ${catOver} time${catOver!==1?'s':''} historically</div>
+            Monthly limit: ${fmt(budgetMonthly(cat)||0)} · Consider raising the budget or reducing spending.
+          </div>
+        </div>`).join('');
+    }
+  }
+
+  // Populate category selector
+  const sel=document.getElementById('budgetInsightCatSel');
+  if(sel){
+    const prev=sel.value;
+    sel.innerHTML=cats.map(c=>`<option value="${c}"${c===prev?' selected':''}>${c}</option>`).join('');
+    if(!sel.value&&cats.length)sel.value=cats[0];
+    sel.onchange=()=>buildBudgetInsightChart(catMonthSpend,monthKeys);
+  }
+
+  buildBudgetInsightChart(catMonthSpend,monthKeys);
+  buildBudgetHeatmap(cats,catMonthSpend,monthKeys);
+}
+
+function buildBudgetInsightChart(catMonthSpend,monthKeys){
+  const cat=document.getElementById('budgetInsightCatSel')?.value;
+  if(!cat||!monthKeys.length){if(budgetInsightChart){budgetInsightChart.destroy();budgetInsightChart=null;}return;}
+  const monthlyLim=budgetMonthly(cat);
+  const vals=monthKeys.map(mk=>catMonthSpend[cat]?catMonthSpend[cat][mk]||0:0);
+  const labels=monthKeys.map(mk=>{const[y,m]=mk.split('-');return new Date(+y,+m-1,1).toLocaleString('default',{month:'short',year:'2-digit'});});
+  const barColors=vals.map(v=>monthlyLim?v>monthlyLim?'rgba(216,90,48,.85)':v/monthlyLim>=.8?'rgba(186,117,23,.85)':'rgba(29,158,117,.85)':'rgba(29,158,117,.85)');
+
+  const datasets=[{
+    label:'Spent',data:vals,backgroundColor:barColors,
+    borderColor:barColors.map(c=>c.replace('.85','.95')),
+    borderWidth:1,borderRadius:4,borderSkipped:false,barPercentage:.6
+  }];
+  if(monthlyLim) datasets.push({
+    label:`Budget (${fmt(monthlyLim)}/mo)`,
+    data:monthKeys.map(()=>monthlyLim),
+    type:'line',borderColor:'#378ADD',borderDash:[5,3],borderWidth:2,
+    pointRadius:0,fill:false,tension:0,order:-1
+  });
+
+  if(budgetInsightChart)budgetInsightChart.destroy();
+  const el=document.getElementById('budgetInsightChart');if(!el)return;
+  budgetInsightChart=new Chart(el,{
+    type:'bar',data:{labels,datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:!!monthlyLim,position:'top',labels:{font:{size:11},boxWidth:10,padding:10,color:()=>chartTheme().fg}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:11},color:()=>chartTheme().fg}},
+        y:{grid:{color:()=>chartTheme().grid},border:{display:false},ticks:{font:{size:11},callback:v=>'$'+(v>=1000?(v/1000).toFixed(0)+'k':v),color:()=>chartTheme().fg}}
+      }
+    }
+  });
+}
+
+function buildBudgetHeatmap(cats,catMonthSpend,monthKeys){
+  const table=document.getElementById('budgetHeatmap');
+  if(!table||!monthKeys.length||!cats.length){if(table)table.innerHTML='';return;}
+
+  const months=monthKeys.slice(-12); // last 12 months
+  const monthLabels=months.map(mk=>{const[y,m]=mk.split('-');return new Date(+y,+m-1,1).toLocaleString('default',{month:'short',year:'2-digit'});});
+
+  let html=`<tr><th class="heatmap-label">Category</th>${monthLabels.map(l=>`<th class="heatmap-month">${l}</th>`).join('')}</tr>`;
+
+  cats.forEach(cat=>{
+    const monthlyLim=budgetMonthly(cat);
+    html+=`<tr><td class="heatmap-label" style="border-bottom:none;padding:8px 10px;">${cat}</td>`;
+    months.forEach(mk=>{
+      const spent=catMonthSpend[cat]?catMonthSpend[cat][mk]||0:0;
+      if(!spent){
+        html+=`<td class="heatmap-cell" style="color:var(--text4);background:transparent;">—</td>`;
+        return;
+      }
+      let bg,fg;
+      if(monthlyLim){
+        const pct=spent/monthlyLim;
+        if(pct>1){bg='rgba(216,90,48,.18)';fg='#D85A30';}
+        else if(pct>=.8){bg='rgba(186,117,23,.15)';fg='#BA7517';}
+        else{bg='rgba(29,158,117,.12)';fg='#1D9E75';}
+      } else {
+        bg='rgba(55,138,221,.1)';fg='#378ADD';
+      }
+      const pctTxt=monthlyLim?` (${Math.round(spent/monthlyLim*100)}%)`:'';
+      html+=`<td class="heatmap-cell" style="background:${bg};color:${fg};" title="${cat} · ${mk}: ${fmt(spent)}${monthlyLim?` / ${fmt(monthlyLim)}`:''}${pctTxt}">${fmt(spent)}${pctTxt}</td>`;
+    });
+    html+='</tr>';
+  });
+
+  table.innerHTML=html;
+}
+
 document.getElementById('addBudgetBtn').onclick=()=>{
   const cat=document.getElementById('budgetCatSel').value;
   const freq=document.getElementById('budgetFreq').value; // 'weekly' or 'monthly'
@@ -2726,7 +3007,7 @@ document.getElementById('addBudgetBtn').onclick=()=>{
   if(freq==='weekly')  budgets[cat]={weekly:amt,  monthly:existing.monthly};
   else                 budgets[cat]={weekly:existing.weekly, monthly:amt};
   document.getElementById('budgetAmt').value='';
-  saveState();renderBudgetList();buildBudgetChart();
+  saveState();renderBudgetList();buildBudgetChart();buildBudgetInsights();
 };
 
 // Update placeholder text when frequency changes
