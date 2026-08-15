@@ -1558,13 +1558,27 @@
           <div id="dashAcctChips" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
         </div>
 
-        <!-- Category filter — single scrollable row with All + category pills -->
-        <div style="display:flex;align-items:center;gap:6px;">
+        <!-- Category filter — two rows: available + selected -->
+        <div style="display:flex;gap:6px;align-items:flex-start;">
           <span
-            style="font-size:12px;color:var(--text3);white-space:nowrap;min-width:60px;flex-shrink:0;">Category:</span>
-          <div id="dashCatChips"
-            style="display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin;min-height:28px;align-items:center;">
-            <span style="font-size:12px;color:var(--text4);font-style:italic;">No categories yet</span>
+            style="font-size:12px;color:var(--text3);white-space:nowrap;min-width:60px;flex-shrink:0;padding-top:5px;">Category:</span>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
+            <div
+              style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;">
+              <span
+                style="font-size:10px;color:var(--text4);font-weight:600;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;flex-shrink:0;">Available</span>
+              <div id="dashCatAvailable"
+                style="display:flex;gap:5px;flex-wrap:nowrap;align-items:center;min-height:26px;"></div>
+            </div>
+            <div
+              style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;">
+              <span
+                style="font-size:10px;color:var(--text4);font-weight:600;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;flex-shrink:0;">Selected</span>
+              <div id="dashCatSelected"
+                style="display:flex;gap:5px;flex-wrap:nowrap;align-items:center;min-height:26px;"></div>
+            </div>
+            <!-- hidden container kept for JS compatibility -->
+            <div id="dashCatChips" style="display:none;"></div>
           </div>
         </div>
       </div>
@@ -1804,6 +1818,28 @@
         <div class="legend" id="yoyLegend"></div>
       </div>
 
+      <!-- Future spending forecast -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title">🔮 Spending forecast</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="forecastCatSel" class="period-select"
+              style="min-width:160px;font-size:12px;padding:5px 8px;"></select>
+            <select id="forecastMonths" class="period-select" style="min-width:120px;font-size:12px;padding:5px 8px;">
+              <option value="3">3 months ahead</option>
+              <option value="6" selected>6 months ahead</option>
+              <option value="12">12 months ahead</option>
+            </select>
+          </div>
+        </div>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">
+          Projected spend based on your <strong>3-month weighted trend</strong> (recent months weighted higher). Shaded
+          area shows ±1 standard deviation. Dashed line = budget if set.
+        </p>
+        <div class="chart-wrap" style="height:240px;"><canvas id="forecastChart"></canvas></div>
+        <div id="forecastSummary" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem;"></div>
+      </div>
+
       <!-- Top payees -->
       <div class="charts-row">
         <div class="card">
@@ -1908,6 +1944,43 @@
         <div style="overflow-x:auto;">
           <table id="budgetHeatmap" style="border-collapse:collapse;font-size:12px;min-width:100%;"></table>
         </div>
+      </div>
+
+      <!-- Budget period transactions -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title" id="budgetTxTitle">Transactions this period</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="budgetTxCount" style="font-size:12px;color:var(--text3);"></span>
+            <select id="budgetTxCatFilter" class="period-select"
+              style="font-size:12px;padding:4px 8px;min-width:140px;">
+              <option value="">All categories</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-row" style="margin-bottom:8px;">
+          <input type="text" id="budgetTxSearch" placeholder="Search payee / memo…" style="flex:1;">
+          <select id="budgetTxTypeFilter"
+            style="font-size:13px;padding:7px 10px;font-family:inherit;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);outline:none;">
+            <option value="">All types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th style="width:14%">Date</th>
+              <th style="width:8%">Acct</th>
+              <th style="width:30%">Payee / Memo</th>
+              <th style="width:18%">Category</th>
+              <th style="width:11%">Type</th>
+              <th style="width:19%;text-align:right">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="budgetTxBody"></tbody>
+        </table>
+        <div class="pagination" id="budgetTxPagination"></div>
       </div>
     </div>
 
@@ -2048,7 +2121,7 @@
     let dashTxSearch = '', dashTxTypeFilter = '', dashTxPage = 1;
 
     // Charts
-    let pieChart, barChart, netChart, savingsRateChart, trendChart, stackedCatChart, yoyChart, mainCatPieChart, budgetInsightChart;
+    let pieChart, barChart, netChart, savingsRateChart, trendChart, stackedCatChart, yoyChart, mainCatPieChart, budgetInsightChart, forecastChart;
     // Budgets: {catName: monthlyLimit}
     let budgets = {};
     // Recurring cache
@@ -2297,7 +2370,7 @@
       document.getElementById('page-' + btn.dataset.page).classList.add('active');
       if (btn.dataset.page === 'dashboard') refreshDashboard();
       if (btn.dataset.page === 'insights') refreshInsights();
-      if (btn.dataset.page === 'budgets') { renderBudgetCatSel(); buildBudgetPeriodList(); renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart(); buildBudgetInsights(); }
+      if (btn.dataset.page === 'budgets') { renderBudgetCatSel(); buildBudgetPeriodList(); renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart(); buildBudgetInsights(); buildBudgetTxCard(); buildBudgetTxCard(); }
       if (btn.dataset.page === 'recurring') { detectRecurring(); renderRecurring(); populateGsAcctFilter(); }
       if (btn.dataset.page === 'transactions') { renderTxAcctChips(); buildTxTable(); }
       if (btn.dataset.page === 'categories') { renderCatTags(); renderRules(); renderCatSelects(); }
@@ -2738,7 +2811,8 @@
       if (periodMode === 'all') { periodList = ['All time']; periodIndex = 0; activePeriod = null; return; }
       const keys = new Set(allTx.filter(t => t.type !== 'transfer').map(t => pKey(t)));
       periodList = [...keys].filter(k => k !== 'Unknown').sort();
-      if (periodIndex >= periodList.length) periodIndex = Math.max(0, periodList.length - 1);
+      // always default to the most recent period
+      periodIndex = periodList.length - 1;
       activePeriod = periodList[periodIndex] || null;
     }
 
@@ -2792,32 +2866,49 @@
 
     function buildDashCatChips() {
       const cats = [...new Set(allTx.filter(t => t.type !== 'transfer' && t.category).map(t => t.category))].sort();
-      const wrap = document.getElementById('dashCatChips');
-      if (!wrap) return;
+      const availWrap = document.getElementById('dashCatAvailable');
+      const selWrap = document.getElementById('dashCatSelected');
+      if (!availWrap || !selWrap) return;
 
       if (!cats.length) {
-        wrap.innerHTML = '<span style="font-size:12px;color:var(--text4);font-style:italic;">No categories yet</span>';
+        availWrap.innerHTML = '<span style="font-size:12px;color:var(--text4);font-style:italic;">No categories yet</span>';
+        selWrap.innerHTML = '';
         return;
       }
 
       const allSelected = dashCatFilter.size === 0;
-      wrap.innerHTML = [
+      const selectedCats = cats.filter(c => dashCatFilter.has(c));
+      const availableCats = cats.filter(c => !dashCatFilter.has(c));
+
+      // Available row — All pill + unselected categories
+      availWrap.innerHTML = [
         `<span class="chip cat-chip${allSelected ? ' on' : ''}" data-cat="__all__"
       style="${allSelected ? 'background:var(--text);color:var(--bg);border-color:var(--text);' : ''}font-weight:600;flex-shrink:0;">All</span>`,
-        ...cats.map(c => {
+        ...availableCats.map(c => {
           const color = getCatColor(c);
-          const on = dashCatFilter.has(c);
-          return `<span class="chip cat-chip${on ? ' on' : ''}" data-cat="${c}"
-        style="flex-shrink:0;${on ? `background:${color};border-color:${color};color:#fff;` : `border-color:${color};color:${color};`}">${c}</span>`;
+          return `<span class="chip cat-chip" data-cat="${c}"
+        style="flex-shrink:0;border-color:${color};color:${color};">${c}</span>`;
         })
       ].join('');
 
-      wrap.querySelectorAll('.chip.cat-chip[data-cat]').forEach(chip => chip.onclick = () => {
-        const c = chip.dataset.cat;
-        if (c === '__all__') dashCatFilter.clear();
-        else if (dashCatFilter.has(c)) dashCatFilter.delete(c);
-        else dashCatFilter.add(c);
-        refreshDashboard();
+      // Selected row — active categories
+      selWrap.innerHTML = selectedCats.length
+        ? selectedCats.map(c => {
+          const color = getCatColor(c);
+          return `<span class="chip cat-chip on" data-cat="${c}"
+          style="flex-shrink:0;background:${color};border-color:${color};color:#fff;">${c}</span>`;
+        }).join('')
+        : `<span style="font-size:12px;color:var(--text4);font-style:italic;">None — showing all</span>`;
+
+      // Click handlers on both rows
+      [availWrap, selWrap].forEach(wrap => {
+        wrap.querySelectorAll('.chip.cat-chip[data-cat]').forEach(chip => chip.onclick = () => {
+          const c = chip.dataset.cat;
+          if (c === '__all__') dashCatFilter.clear();
+          else if (dashCatFilter.has(c)) dashCatFilter.delete(c);
+          else dashCatFilter.add(c);
+          refreshDashboard();
+        });
       });
     }
     function renderTxAcctChips() {
@@ -3485,6 +3576,7 @@
       buildYoyChart();
       buildTopPayees();
       buildAvgCatList();
+      buildForecastChart();
     }
 
     function getMonthlyGroups() {
@@ -3849,6 +3941,199 @@
     }
 
     // ═══════════════════════════════════════════════════════
+    // FORECAST
+    // ═══════════════════════════════════════════════════════
+    function buildForecastChart() {
+      // Populate category selector (All + individual cats)
+      const allCats = [...new Set(allTx.filter(t => t.type === 'expense' && t.category).map(t => getCatParent(t.category)))].sort();
+      const sel = document.getElementById('forecastCatSel');
+      const monthsSel = document.getElementById('forecastMonths');
+      if (!sel || !monthsSel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="__all__"${prev === '__all__' || !prev ? ' selected' : ''}>All expenses</option>`
+        + allCats.map(c => `<option value="${c}"${c === prev ? ' selected' : ''}>${c}</option>`).join('');
+      if (!sel.value) sel.value = '__all__';
+      sel.onchange = buildForecastChart;
+      monthsSel.onchange = buildForecastChart;
+
+      const catFilter = sel.value;
+      const ahead = +monthsSel.value || 6;
+
+      // Build monthly actuals
+      const monthMap = {};
+      allTx.filter(t => t.type === 'expense' && t.dateObj).forEach(t => {
+        const parent = getCatParent(t.category || '');
+        if (catFilter !== '__all__' && parent !== catFilter) return;
+        const d = t.dateObj;
+        const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        monthMap[k] = (monthMap[k] || 0) + Math.abs(t.amount);
+      });
+      const monthKeys = Object.keys(monthMap).sort();
+      if (monthKeys.length < 2) {
+        const el = document.getElementById('forecastSummary');
+        if (el) el.innerHTML = '<div style="font-size:13px;color:var(--text4);">Not enough data to forecast — need at least 2 months of history.</div>';
+        if (forecastChart) { forecastChart.destroy(); forecastChart = null; }
+        return;
+      }
+
+      const actuals = monthKeys.map(k => monthMap[k]);
+
+      // Weighted moving average — last 3 months, recent months weighted more
+      function weightedAvg(vals) {
+        const n = Math.min(3, vals.length);
+        const slice = vals.slice(-n);
+        const weights = slice.map((_, i) => i + 1); // 1,2,3 (most recent = highest)
+        const total = weights.reduce((s, w) => s + w, 0);
+        return slice.reduce((s, v, i) => s + v * weights[i], 0) / total;
+      }
+
+      // Standard deviation of last N months
+      function stdDev(vals, n = 6) {
+        const slice = vals.slice(-Math.min(n, vals.length));
+        const mean = slice.reduce((s, v) => s + v, 0) / slice.length;
+        return Math.sqrt(slice.reduce((s, v) => s + (v - mean) ** 2, 0) / slice.length);
+      }
+
+      // Month arithmetic
+      function addMonths(ym, n) {
+        let [y, m] = ym.split('-').map(Number);
+        m += n;
+        while (m > 12) { m -= 12; y++; }
+        return `${y}-${String(m).padStart(2, '0')}`;
+      }
+      function monthLabel(ym) {
+        const [y, m] = ym.split('-');
+        return new Date(+y, +m - 1, 1).toLocaleString('default', { month: 'short', year: '2-digit' });
+      }
+
+      // Simple linear trend from last 6 months
+      const trendWindow = Math.min(6, actuals.length);
+      const trendData = actuals.slice(-trendWindow);
+      const n = trendData.length;
+      const xMean = (n - 1) / 2;
+      const yMean = trendData.reduce((s, v) => s + v, 0) / n;
+      const slope = trendData.reduce((s, v, i) => s + (i - xMean) * (v - yMean), 0) / trendData.reduce((s, _, i) => s + (i - xMean) ** 2, 0) || 0;
+
+      const sd = stdDev(actuals);
+      const base = weightedAvg(actuals);
+
+      // Project forward
+      const forecastMonths = [];
+      const forecastVals = [];
+      const upperBand = [];
+      const lowerBand = [];
+      const lastMonthKey = monthKeys[monthKeys.length - 1];
+      for (let i = 1; i <= ahead; i++) {
+        const mk = addMonths(lastMonthKey, i);
+        const projected = Math.max(0, base + slope * i);
+        forecastMonths.push(mk);
+        forecastVals.push(Math.round(projected));
+        upperBand.push(Math.round(projected + sd));
+        lowerBand.push(Math.round(Math.max(0, projected - sd)));
+      }
+
+      // Budget line if applicable
+      let budgetLine = null;
+      if (catFilter !== '__all__') {
+        const bm = budgetMonthly(catFilter);
+        if (bm) budgetLine = forecastMonths.map(() => bm);
+      }
+
+      // Combined labels and data
+      const allLabels = [...monthKeys, ...forecastMonths];
+      const historicalData = [...actuals, ...forecastMonths.map(() => null)];
+      const projectedData = [...monthKeys.map(() => null), null, ...forecastVals];
+      // connect last actual to first forecast
+      projectedData[monthKeys.length - 1] = actuals[actuals.length - 1];
+      const upperData = [...monthKeys.map(() => null), ...upperBand];
+      const lowerData = [...monthKeys.map(() => null), ...lowerBand];
+
+      const datasets = [
+        {
+          label: 'Actual', data: historicalData, borderColor: '#378ADD', backgroundColor: 'rgba(55,138,221,.08)',
+          fill: true, tension: .3, pointRadius: 3, pointBackgroundColor: '#378ADD',
+          pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2
+        },
+        {
+          label: 'Forecast', data: projectedData, borderColor: '#BA7517', borderDash: [6, 3],
+          backgroundColor: 'transparent', fill: false, tension: .3,
+          pointRadius: forecastMonths.map((_, i) => i === 0 ? 0 : 4),
+          pointBackgroundColor: '#BA7517', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2
+        },
+        {
+          label: 'Upper band', data: upperData, borderColor: 'rgba(186,117,23,.25)',
+          backgroundColor: 'rgba(186,117,23,.08)', fill: '+1', tension: .3,
+          pointRadius: 0, borderWidth: 1, borderDash: [2, 3]
+        },
+        {
+          label: 'Lower band', data: lowerData, borderColor: 'rgba(186,117,23,.25)',
+          backgroundColor: 'rgba(186,117,23,.08)', fill: false, tension: .3,
+          pointRadius: 0, borderWidth: 1, borderDash: [2, 3]
+        },
+      ];
+      if (budgetLine) datasets.push({
+        label: `Budget (${fmt(budgetLine[0])}/mo)`,
+        data: [...monthKeys.map(() => budgetLine[0]), ...budgetLine],
+        borderColor: '#D85A30', borderDash: [5, 3], borderWidth: 1.5,
+        pointRadius: 0, fill: false, tension: 0
+      });
+
+      if (forecastChart) forecastChart.destroy();
+      const el = document.getElementById('forecastChart'); if (!el) return;
+      forecastChart = new Chart(el, {
+        type: 'line',
+        data: { labels: allLabels.map(monthLabel), datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              display: true, position: 'top', labels: {
+                font: { size: 11 }, boxWidth: 10, padding: 10,
+                filter: item => item.datasetIndex <= 1 || (budgetLine && item.datasetIndex === 4),
+                color: () => chartTheme().fg
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  if (ctx.raw === null) return null;
+                  return `${ctx.dataset.label}: ${fmt(ctx.raw)}`;
+                },
+                afterBody: items => {
+                  const fIdx = items.findIndex(i => i.datasetIndex === 1 && i.raw !== null);
+                  if (fIdx >= 0) {
+                    const u = items.find(i => i.datasetIndex === 2)?.raw;
+                    const l = items.find(i => i.datasetIndex === 3)?.raw;
+                    if (u && l) return [`Range: ${fmt(l)} – ${fmt(u)}`];
+                  }
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 45, autoSkip: allLabels.length > 14, color: () => chartTheme().fg } },
+            y: {
+              grid: { color: () => chartTheme().grid }, border: { display: false },
+              ticks: { font: { size: 11 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), color: () => chartTheme().fg }
+            }
+          }
+        }
+      });
+
+      // Summary cards
+      const avgForecast = forecastVals.reduce((s, v) => s + v, 0) / forecastVals.length;
+      const avgActual = actuals.slice(-3).reduce((s, v) => s + v, 0) / Math.min(3, actuals.length);
+      const change = avgActual > 0 ? ((avgForecast - avgActual) / avgActual * 100) : 0;
+      const sumEl = document.getElementById('forecastSummary');
+      if (sumEl) sumEl.innerHTML = `
+    <div class="metric" style="flex:1"><div class="metric-label">Avg actual (last 3mo)</div><div class="metric-value expense">${fmt(avgActual)}</div></div>
+    <div class="metric" style="flex:1"><div class="metric-label">Avg forecast</div><div class="metric-value" style="color:#BA7517">${fmt(avgForecast)}</div></div>
+    <div class="metric" style="flex:1"><div class="metric-label">Projected trend</div><div class="metric-value ${change > 5 ? 'expense' : change < -5 ? 'income' : ''}">${change >= 0 ? '+' : ''}${change.toFixed(1)}%</div></div>
+    <div class="metric" style="flex:1"><div class="metric-label">Forecast range</div><div class="metric-value" style="font-size:14px">${fmt(lowerBand[0])} – ${fmt(upperBand[0])}</div></div>`;
+    }
+
+    // ═══════════════════════════════════════════════════════
     // BUDGETS PAGE
     // ═══════════════════════════════════════════════════════
     let budgetChart = null;
@@ -3865,7 +4150,8 @@
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       }));
       budgetPeriodList = [...keys].filter(Boolean).sort();
-      if (budgetPeriodIndex >= budgetPeriodList.length) budgetPeriodIndex = Math.max(0, budgetPeriodList.length - 1);
+      // always default to the most recent period
+      budgetPeriodIndex = budgetPeriodList.length - 1;
       budgetActivePeriod = budgetPeriodList[budgetPeriodIndex] || null;
     }
 
@@ -3901,18 +4187,18 @@
     document.querySelectorAll('#budgetPeriodTabs .period-tab').forEach(btn => btn.onclick = () => {
       document.querySelectorAll('#budgetPeriodTabs .period-tab').forEach(b => b.classList.remove('active'));
       btn.classList.add('active'); budgetPeriodMode = btn.dataset.bperiod;
-      buildBudgetPeriodList(); renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart(); buildBudgetInsights();
+      buildBudgetPeriodList(); renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart(); buildBudgetInsights(); buildBudgetTxCard();
     });
     document.getElementById('budgetPeriodPrev').onclick = () => {
       if (budgetPeriodIndex > 0) {
         budgetPeriodIndex--; budgetActivePeriod = budgetPeriodList[budgetPeriodIndex];
-        renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart();
+        renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart(); buildBudgetTxCard();
       }
     };
     document.getElementById('budgetPeriodNext').onclick = () => {
       if (budgetPeriodIndex < budgetPeriodList.length - 1) {
         budgetPeriodIndex++; budgetActivePeriod = budgetPeriodList[budgetPeriodIndex];
-        renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart();
+        renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart(); buildBudgetTxCard();
       }
     };
 
@@ -4118,10 +4404,12 @@
       cats.forEach(cat => { catMonthSpend[cat] = {}; });
       allTx.filter(t => t.type === 'expense' && t.dateObj).forEach(t => {
         const cat = t.category || '';
-        if (!catMonthSpend[cat]) return;
         const mk = `${t.dateObj.getFullYear()}-${String(t.dateObj.getMonth() + 1).padStart(2, '0')}`;
-        catMonthSpend[cat][mk] = (catMonthSpend[cat][mk] || 0) + Math.abs(t.amount);
-        // also accumulate to parent
+        // Direct match — transaction category is itself a budget category
+        if (catMonthSpend[cat] !== undefined) {
+          catMonthSpend[cat][mk] = (catMonthSpend[cat][mk] || 0) + Math.abs(t.amount);
+        }
+        // Parent rollup — transaction category is a subcategory; accumulate to its main category
         const parent = categories.find(c => (c.subs || []).includes(cat));
         if (parent && catMonthSpend[parent.name] !== undefined) {
           catMonthSpend[parent.name][mk] = (catMonthSpend[parent.name][mk] || 0) + Math.abs(t.amount);
@@ -4286,6 +4574,68 @@
       table.innerHTML = html;
     }
 
+    // ── Budget period transactions card ─────────────────────────────────────────
+    let budgetTxSearch = '', budgetTxTypeFilter = '', budgetTxCatFilter = '', budgetTxPage = 1;
+
+    function buildBudgetTxCard() {
+      // get transactions for the selected budget period
+      let src = allTx.filter(t => t.type !== 'transfer');
+      if (budgetPeriodMode !== 'all' && budgetActivePeriod) {
+        src = src.filter(t => budgetPKey(t) === budgetActivePeriod);
+      }
+      // apply local filters
+      if (budgetTxTypeFilter) src = src.filter(t => t.type === budgetTxTypeFilter);
+      if (budgetTxCatFilter) src = src.filter(t => t.category === budgetTxCatFilter);
+      if (budgetTxSearch) src = src.filter(t => (t.combined + t.date + (t.category || '')).toLowerCase().includes(budgetTxSearch));
+
+      // update period label
+      const titleEl = document.getElementById('budgetTxTitle');
+      if (titleEl) titleEl.textContent = budgetActivePeriod && budgetPeriodMode !== 'all'
+        ? `Transactions — ${budgetPLabel(budgetActivePeriod)}`
+        : 'Transactions — all time';
+
+      // update category filter options
+      const cats = [...new Set(src.map(t => t.category).filter(Boolean))].sort();
+      const cf = document.getElementById('budgetTxCatFilter');
+      if (cf) {
+        const prev = cf.value;
+        cf.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option value="${c}"${c === prev ? ' selected' : ''}>${c}</option>`).join('');
+      }
+
+      const count = document.getElementById('budgetTxCount');
+      if (count) count.textContent = `${src.length} transaction${src.length !== 1 ? 's' : ''}`;
+
+      const total = src.length, pages = Math.ceil(total / PER_PAGE) || 1;
+      if (budgetTxPage > pages) budgetTxPage = 1;
+      const slice = src.slice((budgetTxPage - 1) * PER_PAGE, budgetTxPage * PER_PAGE);
+
+      const acctColor = id => (ACCOUNTS.find(a => a.id === id) || { color: '#aaa' }).color;
+      const acctLabel = id => (ACCOUNTS.find(a => a.id === id) || { label: id }).label;
+
+      document.getElementById('budgetTxBody').innerHTML = slice.length
+        ? slice.map(t => `<tr>
+        <td style="color:var(--text3);font-size:12px">${fmtDate(t)}</td>
+        <td><span class="acct-dot" style="background:${acctColor(t.account)}"></span>${acctLabel(t.account)}</td>
+        <td title="${t.combined}">${t.combined || '—'}</td>
+        <td style="color:var(--text2);font-size:12px">${t.category || '—'}</td>
+        <td><span class="badge badge-${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? 'Income' : 'Expense'}</span></td>
+        <td style="text-align:right" class="${t.type === 'income' ? 'amount-inc' : 'amount-exp'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td>
+      </tr>`).join('')
+        : `<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--text4);font-size:13px">No transactions for this period</td></tr>`;
+
+      const pg = document.getElementById('budgetTxPagination');
+      if (pages <= 1) { if (pg) pg.innerHTML = ''; return; }
+      pg.innerHTML = `<span>${(budgetTxPage - 1) * PER_PAGE + 1}–${Math.min(budgetTxPage * PER_PAGE, total)} of ${total}</span>
+    <button class="pg-btn"${budgetTxPage <= 1 ? ' disabled' : ''} id="bPgP">‹</button>
+    <button class="pg-btn"${budgetTxPage >= pages ? ' disabled' : ''} id="bPgN">›</button>`;
+      document.getElementById('bPgP').onclick = () => { budgetTxPage--; buildBudgetTxCard(); };
+      document.getElementById('bPgN').onclick = () => { budgetTxPage++; buildBudgetTxCard(); };
+    }
+
+    document.getElementById('budgetTxSearch').addEventListener('input', e => { budgetTxSearch = e.target.value.toLowerCase(); budgetTxPage = 1; buildBudgetTxCard(); });
+    document.getElementById('budgetTxTypeFilter').addEventListener('change', e => { budgetTxTypeFilter = e.target.value; budgetTxPage = 1; buildBudgetTxCard(); });
+    document.getElementById('budgetTxCatFilter').addEventListener('change', e => { budgetTxCatFilter = e.target.value; budgetTxPage = 1; buildBudgetTxCard(); });
+
     document.getElementById('addBudgetBtn').onclick = () => {
       const cat = document.getElementById('budgetCatSel').value;
       const freq = document.getElementById('budgetFreq').value; // 'weekly' or 'monthly'
@@ -4295,7 +4645,7 @@
       if (freq === 'weekly') budgets[cat] = { weekly: amt, monthly: existing.monthly };
       else budgets[cat] = { weekly: existing.weekly, monthly: amt };
       document.getElementById('budgetAmt').value = '';
-      saveState(); renderBudgetList(); buildBudgetChart(); buildBudgetInsights();
+      saveState(); renderBudgetList(); buildBudgetChart(); buildBudgetInsights(); buildBudgetTxCard();
     };
 
     // Update placeholder text when frequency changes
