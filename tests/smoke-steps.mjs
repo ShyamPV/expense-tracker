@@ -1,0 +1,165 @@
+// Steps run by tests/smoke.mjs inside the real page (fresh, throwaway browser profile).
+const PAGES = ['dashboard', 'insights', 'budgets', 'recurring', 'transactions', 'categories', 'settings', 'upload'];
+
+// injected into the page before the steps
+const HELPERS = `
+window.T = {
+  sleep: ms => new Promise(r => setTimeout(r, ms)),
+  async waitFor(fn, ms = 4000) { const end = Date.now() + ms; for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) throw new Error('timeout waiting for ' + fn); await T.sleep(25); } },
+  nav(p) { document.querySelector('.nav-btn[data-page="' + p + '"]').click(); },
+  visitAll() { ${JSON.stringify(PAGES)}.forEach(p => T.nav(p)); },
+  lastToast() { const t = [...document.querySelectorAll('#toastHost .toast span')].pop(); return t ? t.textContent : ''; },
+  async dialog(value) { // answer the open confirm / prompt dialog
+    const m = await T.waitFor(() => document.querySelector('.modal-overlay[style*="z-index: 500"] .modal, .modal-overlay[style*="z-index:500"] .modal'));
+    const inp = m.querySelector('input'); if (inp && value !== undefined) inp.value = value;
+    m.querySelector('[data-act=ok]').click(); await T.sleep(30);
+  },
+  async importFile(name, content, acct = 'cheque') {
+    await handleFile(new File([content], name), acct);
+    await T.waitFor(() => document.getElementById('mapModal').style.display === 'flex');
+    const preview = document.getElementById('mapPreview').textContent;
+    const before = Object.keys(savedTxMap).length;
+    document.getElementById('mapConfirmBtn').click();
+    return { preview, added: Object.keys(savedTxMap).length - before, toast: T.lastToast() };
+  },
+  async flush() { await saveState(); },
+  async legacyV1Encrypt(text, pwd) { // the pre-v2 backup algorithm, to prove old backups still open
+    const enc = new TextEncoder(), iv = crypto.getRandomValues(new Uint8Array(12));
+    const km = await crypto.subtle.importKey('raw', enc.encode(pwd), { name: 'PBKDF2' }, false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode(pwd), iterations: 200000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text)));
+    const out = new Uint8Array(13 + ct.length); out[0] = 1; out.set(iv, 1); out.set(ct, 13);
+    return bytesToB64(out);
+  },
+};`;
+
+const ASB_CSV = `Created date / time : 15 December 2026 / 10:15:00
+Bank 12; Branch 3456; Account 0123456-00 (Streamline)
+From date 20260801
+To date 20260831
+
+Date,Unique Id,Tran Type,Cheque Number,Payee,Memo,Amount
+05/08/2026,1,D/C,,FLAT WHITE CAFE,Card 1234,-5.50
+05/08/2026,2,D/C,,FLAT WHITE CAFE,Card 1234,-5.50
+06/08/2026,3,D/C,,"COUNTDOWN AKL 4829",Card 1234,(45.20)
+15/08/2026,4,CREDIT,,EMPLOYER LTD,Salary,"3,200.00"
+16/08/2026,5,D/C,,Tom's "Bar" <b>,Card 1234,-12.00
+,,,,Closing balance,,
+`;
+const DEBIT_CREDIT_CSV = `Transaction Date,Description,Debit,Credit,Balance
+1 Sep 2026,PAK N SAVE,30.00,,100
+2 Sep 2026,REFUND,,10.00,110
+`;
+
+export async function steps({ step, load, sleep }) {
+  await load();
+  await step('helpers', HELPERS + 'return true');
+  await step('libraries load locally; storage is IndexedDB', `return [typeof Chart, typeof XLSX, XLSX.version, Store.backend]`);
+  await step('no external requests in markup', `return [...document.querySelectorAll('script[src],link[href]')].map(e => e.src || e.href).filter(u => !u.startsWith('file:')).length === 0 || (()=>{throw new Error('external resource')})()`);
+
+  await step('load sample data', `document.getElementById('loadSampleBtn').click(); await T.flush(); return [allTx.length, T.lastToast()]`);
+  await step('visit every page (light)', `T.visitAll(); return true`);
+  await step('visit every page (dark)', `document.getElementById('darkModeToggle').click(); T.visitAll(); document.getElementById('darkModeToggle').click(); return document.documentElement.classList.contains('dark')`);
+  await step('dashboard metrics', `T.nav('dashboard'); return document.getElementById('metrics').textContent.replace(/\\s+/g,' ').trim().slice(0, 70)`);
+
+  await load();
+  await step('data survives reload (IndexedDB)', HELPERS + `return allTx.length === 36 || (()=>{throw new Error('got ' + allTx.length)})()`);
+
+  await step('CSV import: preamble, dd/mm dates, brackets, quotes, same-day repeats', `
+    const r = await T.importFile('asb.csv', ${JSON.stringify(ASB_CSV)});
+    if (r.added !== 5) throw new Error('added ' + r.added + ' / ' + r.toast);
+    const coffee = allTx.filter(t => t.payee === 'FLAT WHITE CAFE');
+    const cd = allTx.find(t => t.payee.startsWith('COUNTDOWN'));
+    if (coffee.length !== 2 || coffee[0].date !== '2026-08-05' || cd.amount !== -45.2) throw new Error(JSON.stringify([coffee.length, coffee[0]?.date, cd?.amount]));
+    return [r.toast, ACCOUNTS.find(a => a.id === 'cheque').mapping]`);
+  await step('re-importing the same CSV adds nothing', `const r = await T.importFile('asb.csv', ${JSON.stringify(ASB_CSV)}); if (r.added) throw new Error('dupes ' + r.added); return r.toast`);
+  await step('escaped payee renders as text', `T.nav('transactions'); document.getElementById('txSearch').value = 'bar'; document.getElementById('txSearch').dispatchEvent(new Event('input')); const cell = document.querySelector('#txBody td[title]'); return cell.textContent`);
+  await step('Debit/Credit CSV import', `const r = await T.importFile('dc.csv', ${JSON.stringify(DEBIT_CREDIT_CSV)}, 'joint'); const amts = allTx.filter(t => t.account === 'joint' && t.date.startsWith('2026-09')).map(t => t.amount).sort(); if (JSON.stringify(amts) !== '[-30,10]') throw new Error(JSON.stringify(amts)); return r.preview.slice(0, 80)`);
+  await step('Excel import with real date cells', `
+    const ws = XLSX.utils.aoa_to_sheet([['Date', 'Details', 'Amount'], [new Date(2026, 9, 3), 'Z ENERGY', -80], [new Date(2026, 9, 4), 'BP', -60]], { cellDates: false });
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'S');
+    const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    const r = await T.importFile('oct.xlsx', buf, 'savings');
+    const d = allTx.filter(t => t.account === 'savings' && t.date.startsWith('2026-10')).map(t => t.date).sort();
+    if (JSON.stringify(d) !== '["2026-10-03","2026-10-04"]') throw new Error(JSON.stringify(d) + r.toast);
+    return d`);
+
+  await step('hand-picked category: manual flag + normalised rule keyword', `
+    T.nav('transactions'); document.getElementById('txSearch').value = 'countdown'; document.getElementById('txSearch').dispatchEvent(new Event('input'));
+    const sel = document.querySelector('#txBody .cat-sel'); sel.value = 'Dining Out'; sel.dispatchEvent(new Event('change'));
+    const t = allTx.find(t => t.payee.startsWith('COUNTDOWN'));
+    const rule = rules.find(r => r.category === 'Dining Out');
+    if (!t.manual || !rule.keywords.includes('countdown akl')) throw new Error(JSON.stringify([t.manual, rule]));
+    return rule.keywords`);
+  await step('adding a rule never overrides a hand-picked category', `
+    T.nav('categories'); document.getElementById('ruleKw').value = 'countdown'; document.getElementById('ruleCat').value = 'Groceries';
+    document.getElementById('addRuleBtn').click();
+    const t = allTx.find(t => t.payee.startsWith('COUNTDOWN'));
+    const sample = allTx.find(t => t.payee === 'Countdown');
+    if (t.category !== 'Dining Out' || sample.category !== 'Groceries') throw new Error(t.category + ' / ' + sample.category);
+    return T.lastToast()`);
+  await step('rename category updates transactions, rules and budgets', `
+    budgets['Groceries'] = { monthly: 600 };
+    renameCategory('Groceries', 'Supermarket');
+    const n = allTx.filter(t => t.category === 'Supermarket').length;
+    if (!n || budgets['Groceries'] || !budgets['Supermarket'] || !rules.some(r => r.category === 'Supermarket')) throw new Error('rename incomplete');
+    return n`);
+  await step('delete category via dialog clears its transactions', `
+    T.nav('categories');
+    const i = categories.findIndex(c => c.name === 'Food & Groceries');
+    document.querySelector('.del-cat-btn[data-ci="' + i + '"]').click();
+    await T.dialog();
+    if (categories.some(c => c.name === 'Food & Groceries') || allTx.some(t => ['Supermarket', 'Dining Out'].includes(t.category)) || budgets['Supermarket']) throw new Error('not cleaned up');
+    return categories.length`);
+  await step('tidy rules', `rules.push({ category: 'Fuel', keywords: ['z energy 4821 card 1234', 'z energy 9911 card 1234'] }); renderRules(); document.getElementById('tidyRulesBtn').click(); await T.dialog(); return rules.find(r => r.category === 'Fuel').keywords`);
+  await step('delete transaction then undo', `
+    T.nav('transactions'); document.getElementById('txSearch').value = ''; document.getElementById('txSearch').dispatchEvent(new Event('input'));
+    const before = allTx.length;
+    document.querySelector('#txBody .del-tx-btn').click();
+    if (allTx.length !== before - 1) throw new Error('not deleted');
+    document.querySelector('#toastHost .toast-action').click();
+    if (allTx.length !== before) throw new Error('not restored');
+    return before`);
+  await step('budget page renders with edit + remove/undo', `
+    budgets['Fuel'] = { monthly: 200 }; T.nav('budgets');
+    document.querySelector('.edit-budget').click();
+    document.querySelector('.del-budget').click(); if (budgets['Fuel']) throw new Error('not removed');
+    [...document.querySelectorAll('#toastHost .toast-action')].pop().click();
+    if (!budgets['Fuel']) throw new Error('undo failed: ' + JSON.stringify([...document.querySelectorAll('#toastHost .toast')].map(t => [t.className, t.textContent]))); await T.flush(); return true`);
+  await step('insights + forecast render', `T.nav('insights'); return document.getElementById('forecastSummary').textContent.replace(/\\s+/g, ' ').trim().slice(0, 60)`);
+
+  await step('backup v2 round trip', `const b = await encryptData('{"x":1}', 'correct horse'); const bytes = b64ToBytes(b); return [bytes[0], await decryptData(b, 'correct horse')]`);
+  await step('wrong password is rejected', `try { await decryptData(await encryptData('x', 'right-password'), 'wrong-password'); } catch { return 'rejected'; } throw new Error('accepted')`);
+  await step('old v1 backup imports through the UI', `
+    const v1 = await T.legacyV1Encrypt(JSON.stringify({ savedTxMap: { 'cheque|2020-01-01|Old Tx|-1': { id: 'old1', account: 'cheque', date: '2020-01-01', payee: 'Old Tx', memo: '', combined: 'Old Tx', amount: -1, fp: 'cheque|2020-01-01|Old Tx|-1', category: '' } } }), 'legacy-pass');
+    const file = new File([JSON.stringify({ bt_encrypted: true, v: 1, data: v1 })], 'old.json');
+    const inp = document.getElementById('importSettingsFile'); const dt = new DataTransfer(); dt.items.add(file); inp.files = dt.files;
+    inp.dispatchEvent(new Event('change'));
+    await T.dialog('legacy-pass');
+    await T.waitFor(() => allTx.some(t => t.id === 'old1'));
+    return T.lastToast()`);
+
+  await step('save failure shows a banner', `
+    const real = Store.writeAll; Store.writeAll = async () => { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; };
+    await saveState(); const banner = document.getElementById('saveBanner')?.textContent;
+    Store.writeAll = real; await saveState();
+    if (!banner || document.getElementById('saveBanner')) throw new Error('banner: ' + banner);
+    return banner.slice(0, 60)`);
+
+  // migration from the old localStorage format
+  await step('prepare legacy localStorage data', `
+    const legacy = { 'cheque|2024-05-01|Legacy Payee|-9': { id: 'lg1', account: 'cheque', date: '2024-05-01', payee: 'Legacy Payee', memo: '', combined: 'Legacy Payee', amount: -9, fp: 'cheque|2024-05-01|Legacy Payee|-9', category: 'Other' } };
+    Store.db.close();
+    await new Promise((res, rej) => { const r = indexedDB.deleteDatabase(DB_NAME); r.onsuccess = res; r.onerror = rej; r.onblocked = res; });
+    localStorage.setItem('bt_savedTx', JSON.stringify(legacy)); localStorage.setItem('bt_rules', '[]');
+    return true`);
+  await load();
+  await step('legacy data migrated to IndexedDB and old copy removed', HELPERS + `
+    if (allTx.length !== 1 || allTx[0].id !== 'lg1') throw new Error('got ' + allTx.length);
+    if (localStorage.getItem('bt_savedTx') !== null) throw new Error('legacy copy left behind');
+    const d = await Store.readAll(); return [Object.keys(d.savedTx).length, Store.backend]`);
+
+  await step('reset all data', `T.nav('settings'); document.getElementById('resetAllBtn').click(); await T.dialog(); await T.flush(); return [allTx.length, categories.length]`);
+  await load();
+  await step('reset persists after reload', HELPERS + `if (allTx.length) throw new Error(allTx.length); T.visitAll(); return true`);
+}

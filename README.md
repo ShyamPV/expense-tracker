@@ -1,6 +1,6 @@
 # Budget Tracker
 
-A lightweight personal finance dashboard for tracking income, expenses, budgets, recurring payments, and account activity from CSV-style transaction uploads.
+A lightweight personal finance dashboard for tracking income, expenses, budgets, recurring payments, and account activity from your bank's CSV or Excel exports. Everything runs and stays in your browser — no server, no build step, and no internet connection needed.
 
 ## What this app does
 
@@ -18,8 +18,13 @@ This app lets you:
 
 ### 1. Multi-account transaction import
 - Add multiple accounts such as cheque, joint, and savings
-- Upload transaction files for each account
-- Map imported CSV columns to the expected fields
+- Upload CSV or Excel files (`.csv`, `.xlsx`, `.xls`) for each account
+- Extra lines above the header row (common in NZ bank CSVs) are skipped automatically
+- Map columns to Date, Payee, Memo and either a signed Amount or separate Debit / Credit columns
+- The column mapping is remembered per account, and a preview shows how rows will be read before importing
+- Dates like `15/08/2026`, `2026-08-15` and `15 Aug 2026` are understood (day first, as NZ banks export)
+- Re-importing an overlapping file skips transactions already saved, while genuine repeats (two identical coffees on the same day) are kept
+- A summary shows how many transactions were added, already saved, or skipped
 - Load sample data to test the app quickly
 
 ### 2. Transfer detection
@@ -56,20 +61,23 @@ This app lets you:
 - Filter recurring items by frequency
 
 ### 7. Category and rule management
-- Create main categories and subcategories
+- Create, rename and delete main categories and subcategories (renames carry through to transactions, rules and budgets)
 - Assign colors to categories
-- Add auto-categorisation rules using keywords
-- Rules automatically apply to matching transactions
+- Add auto-categorisation rules using keywords; card and reference numbers are ignored when matching
+- Picking a category for a transaction creates a rule for that payee and updates its other transactions
+- Categories you pick by hand are never overwritten by rules
+- "Tidy rules" strips reference numbers and removes duplicate keywords
 
 ### 8. Backup and restore
-- Export all categories, rules, transfer keywords, budgets, and saved transactions to an encrypted backup file
-- Import a backup file later with the same password
+- Export all categories, rules, transfer keywords, budgets, and saved transactions to an encrypted backup file (AES-256-GCM, key derived with PBKDF2-SHA256, 600,000 iterations and a random salt)
+- Import a backup file later with the same password — backups made by older versions still open
 - Clear saved transactions or reset all stored data
 
 ### 9. User experience features
 - Dark mode toggle
 - Responsive layout for smaller screens
-- Browser-based storage with local persistence
+- On-screen notifications, with Undo for deleting a transaction or budget
+- Works offline: Chart.js and SheetJS are bundled in `vendor/`
 
 ## How to run
 
@@ -81,7 +89,29 @@ No build step is required.
 
 ## Data storage
 
-The app stores data in your browser using local storage. If you want to preserve your data, use the backup export feature in the Settings page.
+Data is stored in your browser's IndexedDB, which has room for years of transactions (the old localStorage store was limited to about 5 MB). Data saved by older versions is moved across automatically the first time you open this version. If a save ever fails, a warning appears at the top of the page.
+
+Browser storage belongs to one browser on one computer, so use **Settings → Export encrypted backup** regularly to keep a copy.
+
+## Project layout
+
+```
+index.html          page markup
+css/styles.css      styles (light + dark themes)
+js/core.js          pure logic: date/amount parsing, rule matching, import mapping (unit tested)
+js/ui.js            notifications, dialogs, icons
+js/storage.js       IndexedDB persistence, migration, backup encryption
+js/*.js             one file per page (upload, dashboard, insights, budgets, …); app.js starts everything
+vendor/             Chart.js 4.4.1 and SheetJS 0.20.3 (with licences)
+tests/              unit tests and a browser smoke test
+```
+
+## Tests
+
+Requires Node.js 22 or newer; no packages to install.
+
+- `node --test` — unit tests for the parsing and matching logic in `js/core.js`
+- `node tests/smoke.mjs` — opens the app in headless Edge or Chrome with a throwaway profile and runs through importing, categorising, budgets, backups, storage migration and reset. Set `BROWSER` to the browser's path if it isn't found automatically.
 
 ## Suggested workflow
 

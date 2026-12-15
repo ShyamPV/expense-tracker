@@ -1,0 +1,231 @@
+// ═══════════════════════════════════════════════════════
+// CATEGORIES PAGE
+// ═══════════════════════════════════════════════════════
+function renderColorPicker() {
+  document.getElementById('colorPick').innerHTML = CAT_COLORS.map(c => `
+<span class="color-swatch${c === selectedColor ? ' selected' : ''}" style="background:${c}" data-c="${c}" role="button" tabindex="0" aria-label="Colour ${c}"></span>`).join('');
+  document.querySelectorAll('.color-swatch').forEach(s => s.onclick = () => { selectedColor = s.dataset.c; renderColorPicker(); });
+}
+function renderCatTags() { renderCatTree(); } // alias kept for compat
+
+const openCatPanels = new Set(); // main category names whose panel is expanded
+
+function allCategoryNames() { return categories.flatMap(c => [c.name, ...(c.subs || [])]); }
+function nameTaken(name, except) {
+  const n = name.toLowerCase();
+  return allCategoryNames().some(x => x !== except && x.toLowerCase() === n);
+}
+function txCountFor(names) { const s = new Set(names); return Object.values(savedTxMap).filter(t => s.has(t.category)).length; }
+
+function renderCatTree() {
+  const wrap = document.getElementById('catTreeWrap');
+  if (!wrap) return;
+  wrap.innerHTML = categories.map((c, i) => {
+    const subs = c.subs || [];
+    const open = openCatPanels.has(c.name);
+    return `<div class="cat-tree-item">
+  <div class="cat-tree-header" data-ci="${i}" role="button" tabindex="0" aria-expanded="${open}">
+    <span class="cat-tree-dot" style="background:${c.color}"></span>
+    <span class="cat-tree-name" style="color:${c.color}">${esc(c.name)}</span>
+    <span class="cat-tree-count">${subs.length} sub${subs.length !== 1 ? 's' : ''}</span>
+    <button class="btn btn-xs rename-cat-btn" data-ci="${i}" style="margin-left:4px">Rename</button>
+    <button class="btn btn-xs btn-danger del-cat-btn" data-ci="${i}">Delete</button>
+    <span class="cat-tree-chevron${open ? ' open' : ''}">›</span>
+  </div>
+  <div class="cat-tree-body${open ? ' open' : ''}" id="cat-body-${i}">
+    <div class="sub-list">
+      ${subs.map((s, si) => `<span class="sub-chip"><button class="sub-chip-name" data-ci="${i}" data-si="${si}" title="Rename">${esc(s)}</button><button class="sub-chip-del" data-ci="${i}" data-si="${si}" aria-label="Delete ${esc(s)}">×</button></span>`).join('')}
+      ${!subs.length ? '<span style="font-size:12px;color:var(--text4);font-style:italic">No subcategories yet</span>' : ''}
+    </div>
+    <div class="sub-add-row">
+      <input type="text" class="sub-input" data-ci="${i}" placeholder="Add subcategory…">
+      <button class="btn btn-primary btn-xs sub-add-btn" data-ci="${i}">Add</button>
+    </div>
+  </div>
+</div>`;
+  }).join('');
+
+  // toggle expand
+  wrap.querySelectorAll('.cat-tree-header').forEach(hdr => {
+    hdr.onclick = e => {
+      if (e.target.closest('button')) return;
+      const name = categories[+hdr.dataset.ci].name;
+      if (openCatPanels.has(name)) openCatPanels.delete(name); else openCatPanels.add(name);
+      renderCatTree();
+    };
+    hdr.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === hdr) { e.preventDefault(); hdr.click(); } };
+  });
+
+  wrap.querySelectorAll('.rename-cat-btn').forEach(btn => btn.onclick = () => promptRename(categories[+btn.dataset.ci].name));
+  wrap.querySelectorAll('.sub-chip-name').forEach(btn => btn.onclick = () => promptRename(categories[+btn.dataset.ci].subs[+btn.dataset.si]));
+
+  // delete main category (and its subcategories)
+  wrap.querySelectorAll('.del-cat-btn').forEach(btn => btn.onclick = async () => {
+    const c = categories[+btn.dataset.ci];
+    const names = [c.name, ...(c.subs || [])];
+    if (!await confirmDialog({ title: `Delete "${c.name}"?`, message: deleteImpactText(names), confirmLabel: 'Delete category', danger: true })) return;
+    categories.splice(categories.indexOf(c), 1);
+    removeCategoryNames(names);
+  });
+
+  // delete subcategory
+  wrap.querySelectorAll('.sub-chip-del').forEach(btn => btn.onclick = async () => {
+    const c = categories[+btn.dataset.ci], s = c.subs[+btn.dataset.si];
+    if (txCountFor([s]) || budgets[s] || rules.some(r => r.category === s)) {
+      if (!await confirmDialog({ title: `Delete "${s}"?`, message: deleteImpactText([s]), confirmLabel: 'Delete subcategory', danger: true })) return;
+    }
+    c.subs.splice(c.subs.indexOf(s), 1);
+    removeCategoryNames([s]);
+  });
+
+  // add subcategory
+  wrap.querySelectorAll('.sub-add-btn').forEach(btn => btn.onclick = () => {
+    const c = categories[+btn.dataset.ci];
+    const inp = wrap.querySelector(`.sub-input[data-ci="${btn.dataset.ci}"]`);
+    const name = inp.value.trim(); if (!name) return;
+    if (nameTaken(name)) { toast(`"${name}" is already a category or subcategory.`, { type: 'error' }); return; }
+    (c.subs = c.subs || []).push(name);
+    openCatPanels.add(c.name);
+    saveState(); renderCatTree(); renderCatSelects();
+    wrap.querySelector(`.sub-input[data-ci="${btn.dataset.ci}"]`)?.focus();
+  });
+
+  wrap.querySelectorAll('.sub-input').forEach(inp => inp.onkeydown = e => {
+    if (e.key === 'Enter') wrap.querySelector(`.sub-add-btn[data-ci="${inp.dataset.ci}"]`).click();
+  });
+}
+
+function deleteImpactText(names) {
+  const n = txCountFor(names);
+  const r = rules.filter(x => names.includes(x.category)).length;
+  const b = names.filter(x => budgets[x]).length;
+  const parts = [];
+  if (names.length > 1) parts.push(`Its ${names.length - 1} subcategor${names.length === 2 ? 'y' : 'ies'} will be deleted too.`);
+  parts.push(n ? `${n} transaction${n !== 1 ? 's' : ''} will become uncategorised (matching rules may re-categorise them).` : 'No transactions use it.');
+  if (r) parts.push(`${r} rule${r !== 1 ? 's' : ''} will be removed.`);
+  if (b) parts.push(`${b} budget${b !== 1 ? 's' : ''} will be removed.`);
+  return parts.join('\n');
+}
+
+// Clear every reference to deleted category names, then refresh.
+function removeCategoryNames(names) {
+  const s = new Set(names);
+  Object.values(savedTxMap).forEach(t => { if (s.has(t.category)) { t.category = ''; t.manual = false; } });
+  rules = rules.filter(r => !s.has(r.category));
+  names.forEach(n => { delete budgets[n]; dashCatFilter.delete(n); });
+  saveState(); rebuildAllTx(); renderCatTree(); renderCatSelects(); renderRules();
+}
+
+async function promptRename(oldName) {
+  const newName = await promptDialog({
+    title: `Rename "${oldName}"`, value: oldName, confirmLabel: 'Rename',
+    message: 'Transactions, rules and budgets using this name are updated too.',
+    validate: v => v !== oldName && nameTaken(v, oldName) ? `"${v}" already exists.` : null,
+  });
+  if (!newName || newName === oldName) return;
+  renameCategory(oldName, newName);
+  toast(`Renamed "${oldName}" to "${newName}".`, { type: 'success' });
+}
+
+function renameCategory(oldName, newName) {
+  categories.forEach(c => {
+    if (c.name === oldName) { c.name = newName; if (openCatPanels.delete(oldName)) openCatPanels.add(newName); }
+    c.subs = (c.subs || []).map(s => s === oldName ? newName : s);
+  });
+  Object.values(savedTxMap).forEach(t => { if (t.category === oldName) t.category = newName; });
+  rules.forEach(r => { if (r.category === oldName) r.category = newName; });
+  if (budgets[oldName] !== undefined) { budgets[newName] = budgets[oldName]; delete budgets[oldName]; }
+  if (dashCatFilter.delete(oldName)) dashCatFilter.add(newName);
+  if (txCatFilterVal === oldName) txCatFilterVal = newName;
+  saveState(); rebuildAllTx(); renderCatTree(); renderCatSelects(); renderRules();
+}
+
+document.getElementById('addCatBtn').onclick = () => {
+  const name = document.getElementById('newCatName').value.trim(); if (!name) return;
+  if (nameTaken(name)) { toast(`"${name}" is already a category or subcategory.`, { type: 'error' }); return; }
+  categories.push({ name, color: selectedColor, subs: [] });
+  document.getElementById('newCatName').value = '';
+  saveState(); renderCatTree(); renderCatSelects();
+};
+document.getElementById('newCatName').onkeydown = e => { if (e.key === 'Enter') document.getElementById('addCatBtn').click(); };
+
+function catOptionsHtml() {
+  return categories.map(c => {
+    const subs = (c.subs || []);
+    if (subs.length) {
+      return `<optgroup label="${esc(c.name)}">
+    <option value="${esc(c.name)}" style="font-weight:700">${esc(c.name)}</option>
+    ${subs.map(s => `<option value="${esc(s)}">  ${esc(s)}</option>`).join('')}
+  </optgroup>`;
+    }
+    return `<option value="${esc(c.name)}" style="font-weight:700">${esc(c.name)}</option>`;
+  }).join('');
+}
+function renderCatSelects() {
+  const rc = document.getElementById('ruleCat'); if (rc) rc.innerHTML = catOptionsHtml();
+}
+// Grouped <select> options for transaction category assignment
+function buildCatOpts() { return `<option value="">— unset —</option>` + catOptionsHtml(); }
+
+// ═══════════════════════════════════════════════════════
+// RULES
+// ═══════════════════════════════════════════════════════
+function renderRules() {
+  const tbody = document.getElementById('rulesBody');
+  if (!rules.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text4);font-size:13px">No rules yet — assign a category to any transaction to auto-create one.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rules.map((r, ri) => `<tr>
+<td>${r.keywords.map((k, ki) => `<span class="kw-tag">${esc(k)}<button data-ri="${ri}" data-ki="${ki}" aria-label="Remove keyword">×</button></span>`).join('')}</td>
+<td><span style="display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500;background:${getCatColor(r.category)}22;color:${getCatColor(r.category)}">${esc(r.category)}</span></td>
+<td style="color:var(--text3)">${allTx.filter(t => r.keywords.some(k => keywordMatches(k, t.combined))).length}</td>
+<td style="text-align:right"><button class="btn btn-sm btn-danger del-rule" data-ri="${ri}">Delete</button></td>
+</tr>`).join('');
+  tbody.querySelectorAll('button[data-ri][data-ki]').forEach(btn => btn.onclick = () => {
+    rules[+btn.dataset.ri].keywords.splice(+btn.dataset.ki, 1);
+    if (!rules[+btn.dataset.ri].keywords.length) rules.splice(+btn.dataset.ri, 1);
+    saveState(); renderRules();
+  });
+  tbody.querySelectorAll('.del-rule').forEach(btn => btn.onclick = () => { rules.splice(+btn.dataset.ri, 1); saveState(); renderRules(); });
+}
+
+// Re-run rules over every transaction except transfers and ones categorised by hand.
+function reapplyRules() {
+  let changed = 0;
+  allTx.forEach(t => {
+    if (t.type === 'transfer' || t.manual) return;
+    const c = applyCategoryRules(t);
+    if (c !== t.category) { t.category = c; changed++; }
+  });
+  return changed;
+}
+
+document.getElementById('addRuleBtn').onclick = () => {
+  const kw = document.getElementById('ruleKw').value.trim();
+  const cat = document.getElementById('ruleCat').value;
+  if (!kw || !cat) return;
+  const keywords = kw.split(',').map(k => k.trim().toLowerCase()).filter(Boolean);
+  const existing = rules.find(r => r.category === cat);
+  if (existing) { keywords.forEach(k => { if (!existing.keywords.includes(k)) existing.keywords.push(k); }); }
+  else rules.push({ keywords, category: cat });
+  document.getElementById('ruleKw').value = '';
+  const changed = reapplyRules();
+  saveState(); renderRules(); buildTxTable(); buildDashCatChips();
+  toast(`Rule saved${changed ? ` — ${changed} transaction${changed !== 1 ? 's' : ''} re-categorised` : ''}. Categories you picked by hand are never changed by rules.`);
+};
+document.getElementById('ruleKw').onkeydown = e => { if (e.key === 'Enter') document.getElementById('addRuleBtn').click(); };
+
+document.getElementById('tidyRulesBtn').onclick = async () => {
+  const { rules: tidied, removed } = tidyRules(rules);
+  const emptied = rules.length - tidied.length;
+  if (!removed) { toast('Rules are already tidy.'); return; }
+  if (!await confirmDialog({
+    title: 'Tidy rules?',
+    message: `Removes ${removed} keyword${removed !== 1 ? 's' : ''}: reference/card numbers are stripped, then duplicates and keywords already covered by a shorter one are dropped${emptied ? `, leaving ${emptied} empty rule${emptied !== 1 ? 's' : ''} to delete` : ''}.\nExisting transaction categories are not changed.`,
+    confirmLabel: 'Tidy rules',
+  })) return;
+  rules = tidied;
+  saveState(); renderRules();
+  toast(`Removed ${removed} redundant keyword${removed !== 1 ? 's' : ''}.`, { type: 'success' });
+};
