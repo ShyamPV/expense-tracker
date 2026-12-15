@@ -37,6 +37,21 @@ function renderAll() {
     applyState({});
   }
   rebuildAllTx();  // populate allTx + accountData from savedTxMap on every page load
+  // One-time repair (v3): earlier versions saved shortened keywords such as "pmt to fc" that sent
+  // unrelated payments to one category. Make the rules match the hand-picked categories.
+  if (!localStorage.getItem('bt_rules_v3')) {
+    try {
+      const fix = repairRules();
+      localStorage.setItem('bt_rules_v3', '1');
+      if (fix.added || fix.removed.length) {
+        saveState();
+        toast(`Rules updated to match the categories you picked by hand`
+          + (fix.removed.length ? ` (removed too-broad: ${fix.removed.map(k => `"${k}"`).join(', ')})` : '')
+          + '. Use "Re-apply rules" to re-check other transactions.',
+          { duration: 15000, action: { label: 'Re-apply rules', fn: () => { document.querySelector('.nav-btn[data-page="categories"]').click(); document.getElementById('reapplyRulesBtn').click(); } } });
+      }
+    } catch (e) { console.warn('Rule repair failed', e); }
+  }
   renderAll();
   renderDashAcctChips();
   renderTxAcctChips();

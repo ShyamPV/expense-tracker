@@ -1,12 +1,46 @@
 // ═══════════════════════════════════════════════════════
 // CATEGORY RULES
 // ═══════════════════════════════════════════════════════
-// First rule with a matching keyword wins; otherwise keep the current category.
+// The most specific matching keyword wins (see bestRuleIndex); otherwise keep the current category.
 function applyCategoryRules(t) {
-  for (const rule of rules) {
-    if (rule.keywords.some(k => keywordMatches(k, t.combined))) return rule.category;
-  }
-  return t.category || '';
+  const i = bestRuleIndex(rules, t.combined);
+  return i >= 0 ? rules[i].category : (t.category || '');
+}
+// Put a keyword in exactly one rule (the one for `category`), creating that rule if needed.
+function setRuleKeyword(kw, category) {
+  removeRuleKeyword(kw);
+  let rule = rules.find(r => r.category === category);
+  if (!rule) { rule = { keywords: [], category }; rules.push(rule); }
+  rule.keywords.push(kw);
+}
+function removeRuleKeyword(kw) {
+  const kk = String(kw).toLowerCase().trim();
+  rules.forEach(r => { r.keywords = r.keywords.filter(k => String(k).toLowerCase().trim() !== kk); });
+  rules = rules.filter(r => r.keywords.length);
+}
+// Make the rules agree with the categories you picked by hand.
+//  1. Drop keywords that are too broad to be useful: they match hand-picked transactions spread over
+//     several categories (e.g. "pmt to fc" matching payments you filed under Personal, Lawyer and Power).
+//  2. Any hand-picked transaction the rules would still send elsewhere gets its full description as a keyword.
+// Returns { added, removed: [keywords dropped] }.
+function repairRules() {
+  const picked = allTx.filter(t => t.manual && t.category && t.type !== 'transfer');
+  const descs = new Set(picked.map(exactKeywordFor));
+  const removed = [];
+  rules.forEach(r => r.keywords.slice().forEach(k => {
+    const kk = String(k).toLowerCase().trim();
+    if (!kk || descs.has(kk)) return;
+    const hits = picked.filter(t => exactKeywordFor(t).includes(kk));
+    if (new Set(hits.map(t => t.category)).size < 2) return;
+    if (hits.filter(t => t.category === r.category).length / hits.length >= 0.8) return;
+    removeRuleKeyword(kk); removed.push(kk);
+  }));
+  let added = 0;
+  picked.forEach(t => {
+    if (applyCategoryRules({ combined: t.combined }) === t.category) return;
+    setRuleKeyword(exactKeywordFor(t), t.category); added++;
+  });
+  return { added, removed };
 }
 function hasCategoryNamed(name) { return categories.some(c => c.name === name || (c.subs || []).includes(name)); }
 

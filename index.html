@@ -275,14 +275,17 @@
       </div>
       <div class="card">
         <div class="card-title">Auto-categorisation rules</div>
-        <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Keywords are matched against payee + memo (reference and card
-          numbers are ignored). Picking a category for a transaction creates a rule for that payee and updates its other
-          transactions. Categories you pick by hand are never overwritten by rules.</p>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Keywords are matched against payee + memo. When several keywords
+          match, the longest — most specific — one wins. Picking a category for a transaction saves its full description
+          as a keyword, so only transactions with exactly the same description follow it. A keyword that only matches
+          once reference/card numbers are ignored is used only when every such match agrees on the category.
+          Categories you pick by hand are never overwritten by rules.</p>
         <div class="rules-toolbar">
           <input type="text" id="ruleKw" placeholder="Keywords (comma-separated)" style="flex:1;min-width:160px;">
           <select id="ruleCat" style="min-width:140px;"></select>
           <button class="btn btn-primary btn-sm" id="addRuleBtn">Add rule</button>
-          <button class="btn btn-sm" id="tidyRulesBtn" title="Strip reference numbers and remove duplicate keywords">Tidy rules</button>
+          <button class="btn btn-sm" id="tidyRulesBtn" title="Remove duplicate keywords">Tidy rules</button>
+          <button class="btn btn-sm" id="reapplyRulesBtn" title="Fix rules to match your hand-picked categories, then re-categorise the rest">Re-apply rules</button>
         </div>
         <table class="rules-table">
           <thead>

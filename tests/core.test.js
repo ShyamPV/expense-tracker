@@ -54,20 +54,53 @@ test('keyword matching ignores reference numbers but keeps old substring behavio
   assert.ok(C.keywordMatches('7-eleven', '7-ELEVEN PONSONBY'));
   assert.ok(!C.keywordMatches('netflix', 'SPOTIFY P1234'));
   assert.ok(!C.keywordMatches('', 'anything'));
-  assert.equal(C.ruleKeywordFor({ payee: 'COUNTDOWN AKL 4829', combined: 'COUNTDOWN AKL 4829 Card 1234' }), 'countdown akl');
-  assert.equal(C.ruleKeywordFor({ payee: '', combined: 'Netflix.com 12345678' }), 'netflix.com');
+  assert.equal(C.exactKeywordFor({ payee: 'COUNTDOWN AKL 4829', combined: 'COUNTDOWN AKL 4829 Card 1234 ' }), 'countdown akl 4829 card 1234');
+  assert.equal(C.exactKeywordFor({ payee: 'Netflix.com', combined: '' }), 'netflix.com');
 });
 
-test('tidyRules normalises, de-duplicates and drops redundant keywords', () => {
+test('bestRuleIndex: longest exact keyword wins', () => {
+  const rules = [
+    { category: 'Groceries', keywords: ['countdown'] },
+    { category: 'Dining Out', keywords: ['countdown akl 4829 card 1234'] },
+  ];
+  assert.equal(C.bestRuleIndex(rules, 'COUNTDOWN AKL 4829 Card 1234'), 1);
+  assert.equal(C.bestRuleIndex(rules, 'COUNTDOWN PONSONBY'), 0);
+  assert.equal(C.bestRuleIndex(rules, 'NETFLIX'), -1);
+});
+
+test('bestRuleIndex: "PMT TO FC" payments to different places keep their own categories', () => {
+  const rules = [
+    { category: 'Personal', keywords: ['pmt to fc 12-3456-0789012-00 savings'] },
+    { category: 'Lawyer', keywords: ['pmt to fc 38-9012-0345678-00 smith legal'] },
+    { category: 'Power', keywords: ['pmt to fc 02-0500-0111222-00 mercury'] },
+  ];
+  assert.equal(C.bestRuleIndex(rules, 'PMT TO FC 12-3456-0789012-00 SAVINGS'), 0);
+  assert.equal(C.bestRuleIndex(rules, 'PMT TO FC 38-9012-0345678-00 SMITH LEGAL'), 1);
+  assert.equal(C.bestRuleIndex(rules, 'PMT TO FC 02-0500-0111222-00 MERCURY'), 2);
+  // an unseen PMT TO FC payment is not guessed
+  assert.equal(C.bestRuleIndex(rules, 'PMT TO FC 06-0101-0999999-00 GYM'), -1);
+});
+
+test('bestRuleIndex: near-matches (numbers ignored) only count when they agree', () => {
+  const agree = [{ category: 'Fuel', keywords: ['z energy 4821'] }];
+  assert.equal(C.bestRuleIndex(agree, 'Z ENERGY 9911'), 0);
+  const disagree = [
+    { category: 'Personal', keywords: ['pmt to fc 12-3456-0789012-00'] },
+    { category: 'Power', keywords: ['pmt to fc 02-0500-0111222-00'] },
+  ];
+  assert.equal(C.bestRuleIndex(disagree, 'PMT TO FC 06-0101-0999999-00'), -1);
+});
+
+test('tidyRules removes only empty and duplicate keywords', () => {
   const { rules, removed } = C.tidyRules([
-    { category: 'Groceries', keywords: ['countdown akl 4829 card 1234', 'countdown akl 1177 card 1234', 'Countdown', 'paknsave'] },
+    { category: 'Groceries', keywords: ['countdown akl 4829 card 1234', 'Countdown', 'countdown', ' '] },
     { category: 'Dining Out', keywords: ['countdown', 'burger king 0042'] },
-    { category: 'Empty', keywords: ['12345 67890'] },
+    { category: 'Empty', keywords: [''] },
   ]);
-  assert.deepEqual(rules[0].keywords, ['countdown', 'paknsave']);
-  assert.deepEqual(rules[1].keywords, ['burger king']);
-  assert.equal(rules[2].keywords[0], '12345 67890'); // nothing left after normalising → original kept
-  assert.equal(removed, 3);
+  assert.deepEqual(rules[0].keywords, ['countdown akl 4829 card 1234', 'countdown']);
+  assert.deepEqual(rules[1].keywords, ['burger king 0042']);
+  assert.equal(rules.length, 2);
+  assert.equal(removed, 4);
 });
 
 test('header row detection skips bank preamble lines (ASB style)', () => {

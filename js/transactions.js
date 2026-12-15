@@ -54,32 +54,27 @@ function buildTxTable() {
   document.getElementById('pgN').onclick = () => { txPage++; buildTxTable(); };
 }
 
-// The user picked a category by hand. The transaction is marked manual (rules never change it),
-// other transactions from the same payee follow along, and a rule keyword is remembered for future imports.
+// The user picked a category by hand. The transaction is marked manual (rules never change it) and its
+// FULL description is saved as a rule keyword, so only transactions with exactly the same description
+// follow it — "PMT TO FC ... LAWYER" and "PMT TO FC ... POWER" can live in different categories.
 // (allTx holds the same objects as savedTxMap, so updating them updates what gets saved.)
 function assignCategory(id, catName) {
   const t = txById.get(id); if (!t) return;
-  const kw = ruleKeywordFor(t);
   t.category = catName;
   t.manual = !!catName;
   let followed = 0;
-  if (catName && kw) {
+  if (catName) {
+    const kw = exactKeywordFor(t);
+    if (kw) setRuleKeyword(kw, catName);
     allTx.forEach(x => {
-      if (x !== t && x.type !== 'transfer' && !x.manual && x.category !== catName && ruleKeywordFor(x) === kw) { x.category = catName; followed++; }
+      if (x === t || x.manual || x.type === 'transfer') return;
+      if (exactKeywordFor(x) === kw && x.category !== catName) { x.category = catName; followed++; }
     });
-    // keep the keyword in exactly one rule, so an older rule for another category can't win
-    rules.forEach(r => { if (r.category !== catName) r.keywords = r.keywords.filter(k => k !== kw); });
-    rules = rules.filter(r => r.keywords.length);
-    let rule = rules.find(r => r.category === catName);
-    if (!rule) { rule = { keywords: [], category: catName }; rules.push(rule); }
-    if (!rule.keywords.includes(kw)) rule.keywords.push(kw);
-    // if a broader keyword in an earlier rule would still catch this payee, give this rule priority
-    if (applyCategoryRules({ combined: t.combined }) !== catName) rules.unshift(rules.splice(rules.indexOf(rule), 1)[0]);
   }
   saveState();
   buildTxTable();
   buildDashCatChips();
-  if (followed) toast(`Also moved ${followed} other matching transaction${followed !== 1 ? 's' : ''} to ${catName}.`);
+  if (followed) toast(`Also moved ${followed} other transaction${followed !== 1 ? 's' : ''} with exactly the same description to ${catName}.`);
 }
 
 function deleteTx(id) {

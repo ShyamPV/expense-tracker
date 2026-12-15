@@ -176,10 +176,13 @@ function renderRules() {
     tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text4);font-size:13px">No rules yet — assign a category to any transaction to auto-create one.</td></tr>`;
     return;
   }
+  // "Matched" = transactions this rule actually decides (the most specific matching keyword wins)
+  const wins = rules.map(() => 0);
+  allTx.forEach(t => { if (t.type === 'transfer') return; const i = bestRuleIndex(rules, t.combined); if (i >= 0) wins[i]++; });
   tbody.innerHTML = rules.map((r, ri) => `<tr>
 <td>${r.keywords.map((k, ki) => `<span class="kw-tag">${esc(k)}<button data-ri="${ri}" data-ki="${ki}" aria-label="Remove keyword">×</button></span>`).join('')}</td>
 <td><span style="display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500;background:${getCatColor(r.category)}22;color:${getCatColor(r.category)}">${esc(r.category)}</span></td>
-<td style="color:var(--text3)">${allTx.filter(t => r.keywords.some(k => keywordMatches(k, t.combined))).length}</td>
+<td style="color:var(--text3)">${wins[ri]}</td>
 <td style="text-align:right"><button class="btn btn-sm btn-danger del-rule" data-ri="${ri}">Delete</button></td>
 </tr>`).join('');
   tbody.querySelectorAll('button[data-ri][data-ki]').forEach(btn => btn.onclick = () => {
@@ -191,15 +194,35 @@ function renderRules() {
 }
 
 // Re-run rules over every transaction except transfers and ones categorised by hand.
-function reapplyRules() {
+// dryRun: just count what would change.
+function reapplyRules(dryRun = false) {
   let changed = 0;
   allTx.forEach(t => {
     if (t.type === 'transfer' || t.manual) return;
     const c = applyCategoryRules(t);
-    if (c !== t.category) { t.category = c; changed++; }
+    if (c !== t.category) { changed++; if (!dryRun) t.category = c; }
   });
   return changed;
 }
+
+document.getElementById('reapplyRulesBtn').onclick = async () => {
+  const before = structuredClone(rules);
+  const fix = repairRules();
+  const n = reapplyRules(true);
+  const ruleNote = (fix.added ? `${fix.added} rule keyword${fix.added !== 1 ? 's' : ''} will be added so your hand-picked categories stick. ` : '')
+    + (fix.removed.length ? `Too-broad keyword${fix.removed.length !== 1 ? 's' : ''} removed: ${fix.removed.map(k => `"${k}"`).join(', ')}. ` : '');
+  if (!n && !ruleNote) { toast('Every transaction already matches your rules.'); return; }
+  const ok = await confirmDialog({
+    title: 'Re-apply rules?',
+    message: (ruleNote ? ruleNote + '\n' : '')
+      + `${n} transaction${n !== 1 ? 's' : ''} will get the category their best-matching rule gives.\nCategories you picked by hand are not changed.`,
+    confirmLabel: n ? `Update ${n}` : 'Update rules',
+  });
+  if (!ok) { rules = before; return; }
+  reapplyRules();
+  saveState(); renderRules(); buildTxTable(); buildDashCatChips();
+  toast(n ? `Updated ${n} transaction${n !== 1 ? 's' : ''}.` : 'Rules updated.', { type: 'success' });
+};
 
 document.getElementById('addRuleBtn').onclick = () => {
   const kw = document.getElementById('ruleKw').value.trim();
@@ -222,10 +245,10 @@ document.getElementById('tidyRulesBtn').onclick = async () => {
   if (!removed) { toast('Rules are already tidy.'); return; }
   if (!await confirmDialog({
     title: 'Tidy rules?',
-    message: `Removes ${removed} keyword${removed !== 1 ? 's' : ''}: reference/card numbers are stripped, then duplicates and keywords already covered by a shorter one are dropped${emptied ? `, leaving ${emptied} empty rule${emptied !== 1 ? 's' : ''} to delete` : ''}.\nExisting transaction categories are not changed.`,
+    message: `Removes ${removed} keyword${removed !== 1 ? 's' : ''}: duplicate and empty keywords are dropped${emptied ? `, leaving ${emptied} empty rule${emptied !== 1 ? 's' : ''} to delete` : ''}.\nExisting transaction categories are not changed.`,
     confirmLabel: 'Tidy rules',
   })) return;
   rules = tidied;
   saveState(); renderRules();
-  toast(`Removed ${removed} redundant keyword${removed !== 1 ? 's' : ''}.`, { type: 'success' });
+  toast(`Removed ${removed} duplicate keyword${removed !== 1 ? 's' : ''}.`, { type: 'success' });
 };

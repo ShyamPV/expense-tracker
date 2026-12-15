@@ -84,12 +84,12 @@ export async function steps({ step, load, sleep }) {
     if (JSON.stringify(d) !== '["2026-10-03","2026-10-04"]') throw new Error(JSON.stringify(d) + r.toast);
     return d`);
 
-  await step('hand-picked category: manual flag + normalised rule keyword', `
+  await step('hand-picked category: manual flag + full-description rule keyword', `
     T.nav('transactions'); document.getElementById('txSearch').value = 'countdown'; document.getElementById('txSearch').dispatchEvent(new Event('input'));
     const sel = document.querySelector('#txBody .cat-sel'); sel.value = 'Dining Out'; sel.dispatchEvent(new Event('change'));
     const t = allTx.find(t => t.payee.startsWith('COUNTDOWN'));
     const rule = rules.find(r => r.category === 'Dining Out');
-    if (!t.manual || !rule.keywords.includes('countdown akl')) throw new Error(JSON.stringify([t.manual, rule]));
+    if (!t.manual || !rule.keywords.includes('countdown akl 4829 card 1234')) throw new Error(JSON.stringify([t.manual, rule]));
     return rule.keywords`);
   await step('adding a rule never overrides a hand-picked category', `
     T.nav('categories'); document.getElementById('ruleKw').value = 'countdown'; document.getElementById('ruleCat').value = 'Groceries';
@@ -111,7 +111,27 @@ export async function steps({ step, load, sleep }) {
     await T.dialog();
     if (categories.some(c => c.name === 'Food & Groceries') || allTx.some(t => ['Supermarket', 'Dining Out'].includes(t.category)) || budgets['Supermarket']) throw new Error('not cleaned up');
     return categories.length`);
-  await step('tidy rules', `rules.push({ category: 'Fuel', keywords: ['z energy 4821 card 1234', 'z energy 9911 card 1234'] }); renderRules(); document.getElementById('tidyRulesBtn').click(); await T.dialog(); return rules.find(r => r.category === 'Fuel').keywords`);
+  await step('tidy rules removes duplicates only', `rules.push({ category: 'Fuel', keywords: ['z energy 4821 card 1234', 'Z Energy 4821 Card 1234', 'z energy 9911 card 1234'] }); renderRules(); document.getElementById('tidyRulesBtn').click(); await T.dialog();
+    const k = rules.find(r => r.category === 'Fuel').keywords;
+    if (JSON.stringify(k) !== '["z energy 4821 card 1234","z energy 9911 card 1234"]') throw new Error(JSON.stringify(k));
+    return k`);
+  await step('PMT TO FC payments: each hand-pick only moves identical descriptions', `
+    for (const c of ['Personal', 'Lawyer', 'Power']) if (!hasCategoryNamed(c)) categories.push({ name: c, color: '#888', subs: [] });
+    const mk = (id, memo, amt) => ({ id, fp: id, account: 'everyday', date: '2026-11-0' + id.slice(-1), payee: 'PMT TO FC', memo, combined: 'PMT TO FC ' + memo, amount: amt });
+    rules.push({ category: 'Personal', keywords: ['pmt to fc'] }); // a too-broad keyword from an older version
+    [mk('pmt1', '12-3456-0789012-00 SAVINGS', -100), mk('pmt2', '38-9012-0345678-00 LAWYER', -900), mk('pmt3', '02-0500-0111222-00 POWER', -150), mk('pmt4', '38-9012-0345678-00 LAWYER', -450)]
+      .forEach(t => { savedTxMap[t.fp] = t; });
+    rebuildAllTx(); renderCatSelects();
+    assignCategory('pmt2', 'Lawyer'); assignCategory('pmt3', 'Power'); assignCategory('pmt1', 'Personal');
+    const c = id => txById.get(id).category;
+    if (c('pmt1') !== 'Personal' || c('pmt2') !== 'Lawyer' || c('pmt3') !== 'Power' || c('pmt4') !== 'Lawyer') throw new Error([1,2,3,4].map(i => c('pmt' + i)).join());
+    return [1,2,3,4].map(i => c('pmt' + i))`);
+  await step('re-apply rules removes the too-broad keyword and keeps hand-picks', `
+    T.nav('categories'); document.getElementById('reapplyRulesBtn').click(); await T.dialog();
+    if (rules.some(r => r.keywords.includes('pmt to fc'))) throw new Error('broad keyword kept');
+    const c = id => txById.get(id).category;
+    if (c('pmt1') !== 'Personal' || c('pmt2') !== 'Lawyer' || c('pmt3') !== 'Power' || c('pmt4') !== 'Lawyer') throw new Error([1,2,3,4].map(i => c('pmt' + i)).join());
+    return T.lastToast()`);
   await step('delete transaction then undo', `
     T.nav('transactions'); document.getElementById('txSearch').value = ''; document.getElementById('txSearch').dispatchEvent(new Event('input'));
     const before = allTx.length;

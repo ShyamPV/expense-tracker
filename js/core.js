@@ -112,24 +112,39 @@ function keywordMatches(kw, text) {
   const nk = normText(k);
   return !!nk && normText(text).includes(nk);
 }
-// Keyword to remember when the user categorises a transaction by hand:
-// the payee without reference numbers (falls back to the full description).
-function ruleKeywordFor(tx) {
-  const base = String(tx.payee || '').trim() || String(tx.combined || '').trim();
-  return normText(base) || base.toLowerCase();
+// Keyword saved when the user picks a category by hand: the full description, numbers included,
+// so "PMT TO FC 12-3456-0789012-00 LAWYER" and "PMT TO FC 38-9012-0345678-00 POWER" stay apart.
+function exactKeywordFor(tx) { return String(tx.combined || tx.payee || '').toLowerCase().trim(); }
+
+// Which rule decides a transaction? Returns the rule index, or -1.
+//  1. Keywords found exactly in the description: the longest (most specific) wins.
+//  2. Otherwise, keywords that match once card/reference numbers are ignored — but only if they
+//     all point to the same category. If they disagree, nothing is guessed (left for you to pick).
+function bestRuleIndex(rules, text) {
+  const raw = String(text ?? '').toLowerCase(), norm = normText(text);
+  let best = -1, bestLen = 0;
+  const loose = [];
+  rules.forEach((r, i) => r.keywords.forEach(k => {
+    const kk = String(k ?? '').toLowerCase().trim();
+    if (!kk) return;
+    if (raw.includes(kk)) { if (kk.length > bestLen) { best = i; bestLen = kk.length; } }
+    else { const nk = normText(kk); if (nk && norm.includes(nk)) loose.push([i, kk.length]); }
+  }));
+  if (best >= 0 || !loose.length) return best;
+  if (new Set(loose.map(([i]) => rules[i].category)).size > 1) return -1;
+  return loose.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 }
-// Normalise, de-duplicate and drop redundant keywords. Returns { rules, removed }.
+
+// Remove empty and duplicate keywords (case-insensitive; the first occurrence is kept).
+// Returns { rules, removed }.
 function tidyRules(rules) {
   const seen = new Set();
   let before = 0, after = 0;
   const out = [];
   for (const r of rules) {
     before += r.keywords.length;
-    let kws = r.keywords.map(k => normText(k) || String(k).toLowerCase().trim()).filter(Boolean);
-    kws = kws.filter((k, i) => kws.indexOf(k) === i && !seen.has(k));
-    // a keyword containing a shorter keyword of the same rule is redundant
-    kws = kws.filter(k => !kws.some(o => o !== k && k.includes(o)));
-    kws.forEach(k => seen.add(k));
+    const kws = [];
+    r.keywords.forEach(k => { const kk = String(k ?? '').toLowerCase().trim(); if (kk && !seen.has(kk)) { seen.add(kk); kws.push(kk); } });
     after += kws.length;
     if (kws.length) out.push({ ...r, keywords: kws });
   }
@@ -239,7 +254,7 @@ function assignFingerprints(acct, items) {
 if (typeof module !== 'undefined') {
   module.exports = {
     esc, fmt, isoDate, monthKey, parseDate, serialToDate, makeDate, isoWeek, parseAmount,
-    normText, keywordMatches, ruleKeywordFor, tidyRules,
+    normText, keywordMatches, exactKeywordFor, bestRuleIndex, tidyRules,
     findHeaderRow, makeHeaders, rowsToRecords, guessMapping, mapImportRows, assignFingerprints,
   };
 }
