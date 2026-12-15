@@ -1,0 +1,66 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Banknote Series</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;background:#F3F5F2;color:#18201C;font-size:14px;display:grid;grid-template-columns:232px 1fr}
+:root{--n5:#C9772E;--n10:#2F6DB5;--n20:#3E9B4F;--n50:#7A4A9E;--n100:#B8352B;--ink:#18201C;--line:#DCE1DC;--mute:#68716B}
+aside{background:#18201C;color:#E8EDE9;padding:24px 16px;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:800;font-size:18px;margin:0 8px 24px;display:flex;gap:10px;align-items:center}
+.brand i{width:26px;height:16px;background:linear-gradient(90deg,var(--n5) 20%,var(--n10) 20% 40%,var(--n20) 40% 60%,var(--n50) 60% 80%,var(--n100) 80%)}
+.nav{padding:10px 12px;font-weight:600;font-size:14px;color:#B9C3BC}
+.nav.on{background:#2A332E;color:#fff;box-shadow:inset 4px 0 0 var(--n20)}
+main{padding:24px 36px;display:flex;flex-direction:column;gap:20px}
+.head{display:flex;align-items:center;gap:16px}
+.head h1{font-size:28px;font-weight:800}
+.seg{display:flex;border:1px solid var(--line);background:#fff}
+.seg span{padding:7px 14px;font-weight:600;font-size:13px}
+.seg .on{background:var(--ink);color:#fff}
+.btn{margin-left:auto;padding:9px 16px;background:var(--ink);color:#fff;font-weight:700}
+.stack{background:#fff;border:1px solid var(--line);padding:20px 22px}
+.stack h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.stack .total{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+.bands{display:flex;height:56px;margin:16px 0 12px}
+.bands div{background:var(--c);color:#fff;font-weight:700;font-size:12px;padding:8px 10px;border-right:2px solid #fff;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 1px,transparent 1px 6px)}
+.legend{display:flex;gap:22px;font-size:13px}
+.legend span{display:flex;gap:7px;align-items:center}.legend i{width:10px;height:10px;background:var(--c)}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.k{background:#fff;border:1px solid var(--line);padding:16px 18px;border-top:5px solid var(--c)}
+.k small{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.k b{display:block;font-size:26px;font-variant-numeric:tabular-nums;margin-top:4px}
+.k em{font-style:normal;font-size:12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+td{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;gap:6px;align-items:center}.tag i{width:9px;height:9px;background:var(--c)}
+</style></head><body>
+<aside>
+  <div class="brand"><i></i>Budget Tracker</div>
+  <div class="nav on">Dashboard</div><div class="nav">Transactions</div><div class="nav">Budgets</div><div class="nav">Insights</div><div class="nav">Recurring</div><div class="nav">Categories</div><div class="nav">Import</div><div class="nav">Settings</div>
+</aside>
+<main>
+  <div class="head"><h1>November 2026</h1><div class="seg"><span>Week</span><span class="on">Month</span><span>Year</span></div><div class="seg"><span class="on">Cheque</span><span class="on">Joint</span><span>Savings</span></div><span class="btn">+ Import statement</span></div>
+  <section class="stack"><h2>Spent this month</h2><div class="total">$4,212.40</div>
+    <div class="bands">
+      <div style="--c:var(--n20);flex:1290">Housing $1,290</div>
+      <div style="--c:var(--n10);flex:812">Groceries $812</div>
+      <div style="--c:var(--n100);flex:900">Lawyer $900</div>
+      <div style="--c:var(--n50);flex:395">Insurance $395</div>
+      <div style="--c:var(--n5);flex:482">Transport $482</div>
+      <div style="--c:#6B746E;flex:333">Other $333</div>
+    </div>
+    <div class="legend"><span style="--c:var(--n20)"><i></i>Housing 31%</span><span style="--c:var(--n10)"><i></i>Groceries 19%</span><span style="--c:var(--n100)"><i></i>Lawyer 21%</span><span style="--c:var(--n50)"><i></i>Insurance 9%</span><span style="--c:var(--n5)"><i></i>Transport 11%</span></div>
+  </section>
+  <div class="cols">
+    <div class="k" style="--c:var(--n20)"><small>Money in</small><b>$6,840.00</b><em>Salary + interest</em></div>
+    <div class="k" style="--c:var(--n100)"><small>Spent</small><b>$4,212.40</b><em>+8% on October</em></div>
+    <div class="k" style="--c:var(--n10)"><small>Left over</small><b>$2,627.60</b><em>38% saved</em></div>
+  </div>
+  <table><thead><tr><th>Date</th><th>Payee</th><th>Category</th><th>Account</th><th class="r">Amount</th></tr></thead><tbody>
+    <tr><td>15 Nov</td><td>Countdown Ponsonby</td><td><span class="tag" style="--c:var(--n10)"><i></i>Groceries</span></td><td>Joint</td><td class="r">-$64.20</td></tr>
+    <tr><td>13 Nov</td><td>Z Energy Grey Lynn</td><td><span class="tag" style="--c:var(--n5)"><i></i>Transport</span></td><td>Cheque</td><td class="r">-$90.00</td></tr>
+    <tr><td>11 Nov</td><td>Genesis Energy</td><td><span class="tag" style="--c:var(--n20)"><i></i>Housing</span></td><td>Joint</td><td class="r">-$155.00</td></tr>
+    <tr><td>10 Nov</td><td>PMT TO FC 38-9012-0345678-00</td><td><span class="tag" style="--c:var(--n100)"><i></i>Lawyer</span></td><td>Cheque</td><td class="r">-$900.00</td></tr>
+  </tbody></table>
+</main>
+</body></html>

@@ -20,11 +20,11 @@ function buildTxTable() {
     ? slice.map(t => `<tr class="${!t.category && t.type !== 'transfer' ? 'unset-highlight' : ''}">
     <td style="color:var(--text3);font-size:12px">${fmtDate(t)}</td>
     <td class="tx-col-acct"><span class="acct-dot" style="background:${acctColor(t.account)}"></span>${esc(acctLabel(t.account))}</td>
-    <td title="${esc(t.combined)}">${esc(t.combined) || '—'}</td>
+    <td title="${esc(t.combined)}">${isNewTx(t) ? '<span class="new-dot" title="New since your last visit"><span class="sr-only">New: </span></span>' : ''}${esc(t.combined) || '—'}</td>
     <td class="tx-col-type"><span class="badge badge-${t.type === 'transfer' ? 'transfer' : t.type === 'income' ? 'income' : 'expense'}">${t.type === 'transfer' ? 'Transfer' : t.type === 'income' ? 'Income' : 'Expense'}</span></td>
     <td><select class="cat-sel" data-id="${t.id}" ${t.type === 'transfer' ? 'disabled' : ''}>${catOpts}</select></td>
     <td style="text-align:right" class="${t.type === 'income' ? 'amount-inc' : t.type === 'expense' ? 'amount-exp' : ''}">${t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}${fmt(t.amount)}</td>
-    <td style="text-align:center"><button class="del-tx-btn" data-id="${t.id}" title="Delete transaction" aria-label="Delete transaction">✕</button></td>
+    <td style="text-align:center"><button class="del-tx-btn" data-id="${t.id}" title="Delete transaction" aria-label="Delete transaction">${icon('x', { size: 14 })}</button></td>
   </tr>`).join('')
     : `<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text4);font-size:13px">No transactions found</td></tr>`;
 
@@ -48,8 +48,8 @@ function buildTxTable() {
   const pg = document.getElementById('pagination');
   if (pages <= 1) { pg.innerHTML = ''; return; }
   pg.innerHTML = `<span>${(txPage - 1) * PER_PAGE + 1}–${Math.min(txPage * PER_PAGE, total)} of ${total}</span>
-<button class="pg-btn"${txPage <= 1 ? ' disabled' : ''} id="pgP">‹ Prev</button>
-<button class="pg-btn"${txPage >= pages ? ' disabled' : ''} id="pgN">Next ›</button>`;
+<button class="pg-btn"${txPage <= 1 ? ' disabled' : ''} id="pgP">${icon('chevron-left', { size: 15 })} Prev</button>
+<button class="pg-btn"${txPage >= pages ? ' disabled' : ''} id="pgN">Next ${icon('chevron-right', { size: 15 })}</button>`;
   document.getElementById('pgP').onclick = () => { txPage--; buildTxTable(); };
   document.getElementById('pgN').onclick = () => { txPage++; buildTxTable(); };
 }

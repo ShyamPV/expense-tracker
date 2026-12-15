@@ -129,9 +129,10 @@ function renderBudgetList() {
     const limit = budgetLimit(cat);
     if (!limit) return '';
     const used = spend[cat] || 0;
-    const pct = limit > 0 ? Math.min(110, Math.round((used / limit) * 100)) : 0;
+    const pct = limit > 0 ? Math.round((used / limit) * 100) : 0; // the bar width is capped, the figure is not
     const over = used > limit; const near = pct >= 80 && !over;
-    const barColor = over ? '#D85A30' : near ? '#BA7517' : '#1D9E75';
+    const barColor = over ? 'var(--neg)' : near ? 'var(--warn)' : 'var(--pos)';
+    const barFill = over ? 'var(--neg-fill)' : near ? 'var(--warn-fill)' : 'var(--pos-fill)';
     // show both weekly and monthly for context
     const freqLabel = e.weekly && !e.monthly ? `Weekly: ${fmt(e.weekly)}`
       : e.monthly && !e.weekly ? `Monthly: ${fmt(e.monthly)}`
@@ -142,19 +143,19 @@ function renderBudgetList() {
       <span class="budget-name">${esc(cat)}</span>
       <span style="width:8px;height:8px;border-radius:50%;background:${getCatColor(cat)};display:inline-block;flex-shrink:0;"></span>
       <span style="font-size:11px;color:var(--text4);">${freqLabel}</span>
-      ${over ? '<span style="font-size:11px;background:var(--exp-badge-bg);color:#D85A30;padding:1px 6px;border-radius:99px;">⚠ Over</span>' : near ? '<span style="font-size:11px;background:color-mix(in srgb,#BA7517 15%,var(--bg2));color:#BA7517;padding:1px 6px;border-radius:99px;">Near limit</span>' : ''}
+      ${over ? '<span style="font-size:11px;background:var(--exp-badge-bg);color:var(--neg);padding:1px 6px;border-radius:99px;">Over</span>' : near ? '<span style="font-size:11px;background:color-mix(in srgb,var(--warn) 15%,var(--bg2));color:var(--warn);padding:1px 6px;border-radius:99px;">Near limit</span>' : ''}
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
       <span class="budget-amounts">
-        <span style="color:${barColor};font-weight:600">${fmt(used)}</span>
+        <span style="color:${over ? barColor : 'var(--label)'};font-weight:600">${fmt(used)}</span>
         <span style="color:var(--text4)"> / ${fmt(limit)}</span>
       </span>
       <button class="btn btn-xs edit-budget">Edit</button>
       <button class="btn btn-xs btn-danger del-budget" data-cat="${esc(cat)}">Remove</button>
     </div>
   </div>
-  <div class="budget-bar-track"><div class="budget-bar-fill" style="width:${Math.min(100, pct)}%;background:${barColor};"></div></div>
-  <div class="budget-pct" style="color:${barColor}">${over ? `⚠ ${fmt(used - limit)} over (${pct}%)` : pct === 0 ? 'No spending recorded' : `${pct}% used — ${fmt(limit - used)} remaining`}</div>
+  <div class="budget-bar-track"><div class="budget-bar-fill" style="width:${Math.min(100, pct)}%;background:${barFill};"></div></div>
+  <div class="budget-pct" style="color:${barColor}">${over ? `${fmt(used - limit)} over (${pct}%)` : pct === 0 ? 'No spending recorded' : `${pct}% used — ${fmt(limit - used)} remaining`}</div>
   <div class="budget-edit-row" style="display:none;">
     <span style="font-size:12px;color:var(--text3);">Update:</span>
     <select class="edit-freq-sel">
@@ -220,7 +221,7 @@ function buildBudgetChart() {
   if (!cats.length) { if (budgetChart) { budgetChart.destroy(); budgetChart = null; } return; }
   const budgetVals = cats.map(c => budgetLimit(c) || 0);
   const spendVals = cats.map(c => spend[c] || 0);
-  const barColors = cats.map((_, i) => spendVals[i] > budgetVals[i] ? 'rgba(216,90,48,.85)' : spendVals[i] / budgetVals[i] > .8 ? 'rgba(186,117,23,.85)' : 'rgba(29,158,117,.85)');
+  const barColors = cats.map((_, i) => spendVals[i] > budgetVals[i] ? sys('neg-fill') : spendVals[i] / budgetVals[i] > .8 ? sys('warn-fill') : sys('pos-fill'));
   if (budgetChart) budgetChart.destroy();
   const el = document.getElementById('budgetChart'); if (!el) return;
   budgetChart = new Chart(el, {
@@ -228,7 +229,7 @@ function buildBudgetChart() {
     data: {
       labels: cats, datasets: [
         { label: 'Budget', data: budgetVals, backgroundColor: () => chartTheme().grid, borderColor: () => chartTheme().zero, borderWidth: 1, borderRadius: 4, borderSkipped: false, barPercentage: .45, categoryPercentage: .8 },
-        { label: 'Spent', data: spendVals, backgroundColor: barColors, borderColor: barColors.map(c => c.replace('.85', '.95')), borderWidth: 1, borderRadius: 4, borderSkipped: false, barPercentage: .45, categoryPercentage: .8 },
+        { label: 'Spent', data: spendVals, backgroundColor: barColors, borderColor: barColors, borderWidth: 0, borderRadius: 4, borderSkipped: false, barPercentage: .45, categoryPercentage: .8 },
       ]
     },
     options: {
@@ -314,7 +315,7 @@ function buildBudgetInsights() {
   const alertsEl = document.getElementById('budgetAlerts');
   if (alertsEl) {
     if (!overCats.length) {
-      alertsEl.innerHTML = `<div style="font-size:13px;color:#1D9E75;padding:10px 14px;background:color-mix(in srgb,#1D9E75 10%,var(--bg2));border-radius:8px;border:1px solid color-mix(in srgb,#1D9E75 20%,var(--bg2));">✅ All categories are within budget across all tracked months.</div>`;
+      alertsEl.innerHTML = `<div style="font-size:13px;color:var(--pos);padding:10px 14px;background:color-mix(in srgb,var(--pos-fill) 10%,var(--bg2));border-radius:8px;border:1px solid color-mix(in srgb,var(--pos-fill) 20%,var(--bg2));">${icon('circle-check')} All categories are within budget across all tracked months.</div>`;
     } else {
       // Current month alert
       const curMk = monthKeys[monthKeys.length - 1];
@@ -331,16 +332,16 @@ function buildBudgetInsights() {
       alertsEl.innerHTML = (curAlerts.length
         ? curAlerts.map(a => `
       <div class="budget-alert ${a.over ? 'over' : 'near'}">
-        <span class="budget-alert-icon">${a.over ? '🔴' : '🟡'}</span>
+        <span class="budget-alert-icon" style="color:${a.over ? 'var(--neg)' : 'var(--warn)'}">${icon('alert', { size: 18 })}</span>
         <div class="budget-alert-text">
           <div class="budget-alert-title">${esc(a.cat)} — ${a.over ? 'Over budget' : 'Near limit'} in ${curMonthLabel}</div>
           Spent ${fmt(a.spent)} of ${fmt(a.limit)} limit (${Math.round(a.pct)}%)${a.over ? ` · ${fmt(a.spent - a.limit)} over` : ''}
         </div>
       </div>`).join('')
-        : `<div style="font-size:13px;color:#1D9E75;padding:8px 12px;background:color-mix(in srgb,#1D9E75 10%,var(--bg2));border-radius:8px;">✅ No budget alerts for ${curMonthLabel}.</div>`)
+        : `<div style="font-size:13px;color:var(--pos);padding:8px 12px;background:color-mix(in srgb,var(--pos-fill) 10%,var(--bg2));border-radius:8px;">${icon('circle-check')} No budget alerts for ${curMonthLabel}.</div>`)
         + overCats.map(({ cat, catOver }) => `
     <div class="budget-alert over" style="margin-top:6px;">
-      <span class="budget-alert-icon">📊</span>
+      <span class="budget-alert-icon" style="color:var(--label-2)">${icon('insights', { size: 18 })}</span>
       <div class="budget-alert-text">
         <div class="budget-alert-title">${esc(cat)} — over budget ${catOver} time${catOver !== 1 ? 's' : ''} historically</div>
         Monthly limit: ${fmt(budgetMonthly(cat) || 0)} · Consider raising the budget or reducing spending.
@@ -368,17 +369,17 @@ function buildBudgetInsightChart(catMonthSpend, monthKeys) {
   const monthlyLim = budgetMonthly(cat);
   const vals = monthKeys.map(mk => catMonthSpend[cat] ? catMonthSpend[cat][mk] || 0 : 0);
   const labels = monthKeys.map(mk => { const [y, m] = mk.split('-'); return new Date(+y, +m - 1, 1).toLocaleString('default', { month: 'short', year: '2-digit' }); });
-  const barColors = vals.map(v => monthlyLim ? v > monthlyLim ? 'rgba(216,90,48,.85)' : v / monthlyLim >= .8 ? 'rgba(186,117,23,.85)' : 'rgba(29,158,117,.85)' : 'rgba(29,158,117,.85)');
+  const barColors = vals.map(v => monthlyLim ? v > monthlyLim ? sys('neg-fill') : v / monthlyLim >= .8 ? sys('warn-fill') : sys('pos-fill') : sys('pos-fill'));
 
   const datasets = [{
     label: 'Spent', data: vals, backgroundColor: barColors,
-    borderColor: barColors.map(c => c.replace('.85', '.95')),
+    borderColor: barColors,
     borderWidth: 1, borderRadius: 4, borderSkipped: false, barPercentage: .6
   }];
   if (monthlyLim) datasets.push({
     label: `Budget (${fmt(monthlyLim)}/mo)`,
     data: monthKeys.map(() => monthlyLim),
-    type: 'line', borderColor: '#378ADD', borderDash: [5, 3], borderWidth: 2,
+    type: 'line', borderColor: sys('accent'), borderDash: [5, 3], borderWidth: 2,
     pointRadius: 0, fill: false, tension: 0, order: -1
   });
 
@@ -422,11 +423,11 @@ function buildBudgetHeatmap(cats, catMonthSpend, monthKeys) {
       let bg, fg;
       if (monthlyLim) {
         const pct = spent / monthlyLim;
-        if (pct > 1) { bg = 'rgba(216,90,48,.18)'; fg = '#D85A30'; }
-        else if (pct >= .8) { bg = 'rgba(186,117,23,.15)'; fg = '#BA7517'; }
-        else { bg = 'rgba(29,158,117,.12)'; fg = '#1D9E75'; }
+        if (pct > 1) { bg = 'color-mix(in srgb, var(--neg-fill) 18%, transparent)'; fg = 'var(--neg)'; }
+        else if (pct >= .8) { bg = 'color-mix(in srgb, var(--warn-fill) 18%, transparent)'; fg = 'var(--warn)'; }
+        else { bg = 'color-mix(in srgb, var(--pos-fill) 14%, transparent)'; fg = 'var(--pos)'; }
       } else {
-        bg = 'rgba(55,138,221,.1)'; fg = '#378ADD';
+        bg = 'color-mix(in srgb, var(--accent) 10%, transparent)'; fg = 'var(--accent)';
       }
       const pctTxt = monthlyLim ? ` (${Math.round(spent / monthlyLim * 100)}%)` : '';
       html += `<td class="heatmap-cell" style="background:${bg};color:${fg};" title="${esc(cat)} · ${mk}: ${fmt(spent)}${monthlyLim ? ` / ${fmt(monthlyLim)}` : ''}${pctTxt}">${fmt(spent)}${pctTxt}</td>`;
@@ -489,8 +490,8 @@ function buildBudgetTxCard() {
   const pg = document.getElementById('budgetTxPagination');
   if (pages <= 1) { if (pg) pg.innerHTML = ''; return; }
   pg.innerHTML = `<span>${(budgetTxPage - 1) * PER_PAGE + 1}–${Math.min(budgetTxPage * PER_PAGE, total)} of ${total}</span>
-<button class="pg-btn"${budgetTxPage <= 1 ? ' disabled' : ''} id="bPgP">‹</button>
-<button class="pg-btn"${budgetTxPage >= pages ? ' disabled' : ''} id="bPgN">›</button>`;
+<button class="pg-btn"${budgetTxPage <= 1 ? ' disabled' : ''} id="bPgP" aria-label="Previous page">${icon('chevron-left', { size: 15 })}</button>
+<button class="pg-btn"${budgetTxPage >= pages ? ' disabled' : ''} id="bPgN" aria-label="Next page">${icon('chevron-right', { size: 15 })}</button>`;
   document.getElementById('bPgP').onclick = () => { budgetTxPage--; buildBudgetTxCard(); };
   document.getElementById('bPgN').onclick = () => { budgetTxPage++; buildBudgetTxCard(); };
 }

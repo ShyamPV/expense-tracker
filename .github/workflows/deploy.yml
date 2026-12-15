@@ -33,7 +33,7 @@ jobs:
         run: |
           for f in js/*.js tests/*.mjs tests/*.js; do node --check "$f"; done
           # all scripts share one global scope in the browser — catch clashing declarations
-          for f in core ui state storage data settings upload dashboard transactions categories insights budgets recurring app; do
+          for f in core ui state storage data settings upload dashboard calendar transactions categories insights budgets recurring app; do
             sed 's/^module\.exports.*//' "js/$f.js"
           done > "$RUNNER_TEMP/bundle.js"
           node --check "$RUNNER_TEMP/bundle.js"

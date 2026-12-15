@@ -55,12 +55,29 @@ export async function steps({ step, load, sleep }) {
   await load();
   await step('helpers', HELPERS + 'return true');
   await step('libraries load locally; storage is IndexedDB', `return [typeof Chart, typeof XLSX, XLSX.version, Store.backend]`);
-  await step('no external requests in markup', `return [...document.querySelectorAll('script[src],link[href]')].map(e => e.src || e.href).filter(u => !u.startsWith('file:')).length === 0 || (()=>{throw new Error('external resource')})()`);
+  await step('no external requests in markup', `return [...document.querySelectorAll('script[src],link[href]')].map(e => e.src || e.href).filter(u => !u.startsWith('file:') && !u.startsWith('data:')).length === 0 || (()=>{throw new Error('external resource')})()`);
 
   await step('load sample data', `document.getElementById('loadSampleBtn').click(); await T.flush(); return [allTx.length, T.lastToast()]`);
   await step('visit every page (light)', `T.visitAll(); return true`);
   await step('visit every page (dark)', `document.getElementById('darkModeToggle').click(); T.visitAll(); document.getElementById('darkModeToggle').click(); return document.documentElement.classList.contains('dark')`);
   await step('dashboard metrics', `T.nav('dashboard'); return document.getElementById('metrics').textContent.replace(/\\s+/g,' ').trim().slice(0, 70)`);
+  await step('Spent opens the period expenses', `
+    document.querySelector('#metrics .metric[data-type="expense"]').click();
+    const rows = [...document.querySelectorAll('#periodTxBody tr, #page-dashboard .tx-compact tbody tr')];
+    const types = new Set(allTx.filter(t => dashTxTypeFilter && t.type === dashTxTypeFilter).map(t => t.type));
+    if (dashTxTypeFilter !== 'expense' || document.getElementById('dashTxTypeFilter').value !== 'expense') throw new Error('filter not set');
+    document.querySelector('#metrics .metric:last-child').click();
+    return [rows.length > 0, [...types]]`);
+  await step('calendar: paid bills solid, next month shows expected bills, bill rows select their day', `
+    const paid = document.querySelectorAll('#calGrid .cal-bill.paid').length;
+    document.querySelector('#sideBills [data-day]').click();
+    const sel = document.querySelector('#calGrid .cal-cell.sel')?.dataset.key;
+    const label = document.getElementById('periodLabel').textContent;
+    const due = document.querySelectorAll('#calGrid .cal-bill:not(.paid)').length;
+    const empty = !document.getElementById('dashChartsEmpty').hidden;
+    document.getElementById('periodPrev').click();
+    if (!paid || !sel || !due || !empty) throw new Error(JSON.stringify({ paid, sel, due, empty }));
+    return [label, sel, paid, due]`);
 
   await load();
   await step('data survives reload (IndexedDB)', HELPERS + `return allTx.length === 36 || (()=>{throw new Error('got ' + allTx.length)})()`);

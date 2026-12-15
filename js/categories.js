@@ -26,15 +26,15 @@ function renderCatTree() {
     return `<div class="cat-tree-item">
   <div class="cat-tree-header" data-ci="${i}" role="button" tabindex="0" aria-expanded="${open}">
     <span class="cat-tree-dot" style="background:${c.color}"></span>
-    <span class="cat-tree-name" style="color:${c.color}">${esc(c.name)}</span>
+    <span class="cat-tree-name">${esc(c.name)}</span>
     <span class="cat-tree-count">${subs.length} sub${subs.length !== 1 ? 's' : ''}</span>
     <button class="btn btn-xs rename-cat-btn" data-ci="${i}" style="margin-left:4px">Rename</button>
     <button class="btn btn-xs btn-danger del-cat-btn" data-ci="${i}">Delete</button>
-    <span class="cat-tree-chevron${open ? ' open' : ''}">›</span>
+    <span class="cat-tree-chevron${open ? ' open' : ''}">${icon('chevron-right', { size: 16 })}</span>
   </div>
   <div class="cat-tree-body${open ? ' open' : ''}" id="cat-body-${i}">
     <div class="sub-list">
-      ${subs.map((s, si) => `<span class="sub-chip"><button class="sub-chip-name" data-ci="${i}" data-si="${si}" title="Rename">${esc(s)}</button><button class="sub-chip-del" data-ci="${i}" data-si="${si}" aria-label="Delete ${esc(s)}">×</button></span>`).join('')}
+      ${subs.map((s, si) => `<span class="sub-chip"><button class="sub-chip-name" data-ci="${i}" data-si="${si}" title="Rename">${esc(s)}</button><button class="sub-chip-del" data-ci="${i}" data-si="${si}" aria-label="Delete ${esc(s)}">${icon('x', { size: 13 })}</button></span>`).join('')}
       ${!subs.length ? '<span style="font-size:12px;color:var(--text4);font-style:italic">No subcategories yet</span>' : ''}
     </div>
     <div class="sub-add-row">
@@ -180,7 +180,7 @@ function renderRules() {
   const wins = rules.map(() => 0);
   allTx.forEach(t => { if (t.type === 'transfer') return; const i = bestRuleIndex(rules, t.combined); if (i >= 0) wins[i]++; });
   tbody.innerHTML = rules.map((r, ri) => `<tr>
-<td>${r.keywords.map((k, ki) => `<span class="kw-tag">${esc(k)}<button data-ri="${ri}" data-ki="${ki}" aria-label="Remove keyword">×</button></span>`).join('')}</td>
+<td>${r.keywords.map((k, ki) => `<span class="kw-tag">${esc(k)}<button data-ri="${ri}" data-ki="${ki}" aria-label="Remove keyword">${icon('x', { size: 13 })}</button></span>`).join('')}</td>
 <td><span style="display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500;background:${getCatColor(r.category)}22;color:${getCatColor(r.category)}">${esc(r.category)}</span></td>
 <td style="color:var(--text3)">${wins[ri]}</td>
 <td style="text-align:right"><button class="btn btn-sm btn-danger del-rule" data-ri="${ri}">Delete</button></td>

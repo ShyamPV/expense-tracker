@@ -59,7 +59,7 @@ ${filtered.length} recurring payment${filtered.length !== 1 ? 's' : ''} detected
     const ac = annualCost(g);
     return `<div class="rec-item">
   <span class="rec-badge">${g.freq}</span>
-  <span class="rec-payee" title="${esc(g.payee)}">${esc(g.payee)}</span>
+  <span class="rec-payee" title="${esc(g.txs[g.txs.length - 1].combined || g.payee)}">${esc(g.txs[g.txs.length - 1].combined || g.payee)}</span>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;">
     <span class="rec-meta">${g.txs.length}× · ~${fmt(g.avgAmt)}</span>
     ${ac ? `<span style="font-size:11px;color:var(--text3)">${fmt(ac)}/yr</span>` : ''}

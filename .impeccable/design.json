@@ -1,0 +1,914 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T00:00:00Z",
+  "title": "Design System: Budget Tracker",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "System Blue",
+        "canonical": "#007AFF",
+        "dark": "#0A84FF",
+        "tonalRamp": [
+          "oklch(15% 0.200 257.4)",
+          "oklch(26% 0.200 257.4)",
+          "oklch(37% 0.200 257.4)",
+          "oklch(48% 0.200 257.4)",
+          "oklch(59% 0.200 257.4)",
+          "oklch(70% 0.200 257.4)",
+          "oklch(82% 0.200 257.4)",
+          "oklch(95% 0.200 257.4)"
+        ]
+      },
+      "accent-fill": {
+        "role": "primary",
+        "displayName": "Deep Button Blue",
+        "canonical": "#0068D6",
+        "dark": "#0068D6",
+        "tonalRamp": [
+          "oklch(15% 0.187 256.7)",
+          "oklch(26% 0.187 256.7)",
+          "oklch(37% 0.187 256.7)",
+          "oklch(48% 0.187 256.7)",
+          "oklch(59% 0.187 256.7)",
+          "oklch(70% 0.187 256.7)",
+          "oklch(82% 0.187 256.7)",
+          "oklch(95% 0.187 256.7)"
+        ]
+      },
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Link Blue",
+        "canonical": "#0066CC",
+        "dark": "#4DA3FF",
+        "tonalRamp": [
+          "oklch(15% 0.177 255.8)",
+          "oklch(26% 0.177 255.8)",
+          "oklch(37% 0.177 255.8)",
+          "oklch(48% 0.177 255.8)",
+          "oklch(59% 0.177 255.8)",
+          "oklch(70% 0.177 255.8)",
+          "oklch(82% 0.177 255.8)",
+          "oklch(95% 0.177 255.8)"
+        ]
+      },
+      "pos": {
+        "role": "secondary",
+        "displayName": "Ledger Green (text)",
+        "canonical": "#248A3D",
+        "dark": "#30D158",
+        "tonalRamp": [
+          "oklch(15% 0.146 147.5)",
+          "oklch(26% 0.146 147.5)",
+          "oklch(37% 0.146 147.5)",
+          "oklch(48% 0.146 147.5)",
+          "oklch(59% 0.146 147.5)",
+          "oklch(70% 0.146 147.5)",
+          "oklch(82% 0.146 147.5)",
+          "oklch(95% 0.146 147.5)"
+        ]
+      },
+      "pos-fill": {
+        "role": "secondary",
+        "displayName": "Ledger Green (fill)",
+        "canonical": "#34C759",
+        "dark": "#30D158",
+        "tonalRamp": [
+          "oklch(15% 0.194 147.4)",
+          "oklch(26% 0.194 147.4)",
+          "oklch(37% 0.194 147.4)",
+          "oklch(48% 0.194 147.4)",
+          "oklch(59% 0.194 147.4)",
+          "oklch(70% 0.194 147.4)",
+          "oklch(82% 0.194 147.4)",
+          "oklch(95% 0.194 147.4)"
+        ]
+      },
+      "neg": {
+        "role": "secondary",
+        "displayName": "Alarm Red (text)",
+        "canonical": "#D70015",
+        "dark": "#FF6961",
+        "tonalRamp": [
+          "oklch(15% 0.200 27.3)",
+          "oklch(26% 0.200 27.3)",
+          "oklch(37% 0.200 27.3)",
+          "oklch(48% 0.200 27.3)",
+          "oklch(59% 0.200 27.3)",
+          "oklch(70% 0.200 27.3)",
+          "oklch(82% 0.200 27.3)",
+          "oklch(95% 0.200 27.3)"
+        ]
+      },
+      "neg-fill": {
+        "role": "secondary",
+        "displayName": "Alarm Red (fill)",
+        "canonical": "#FF3B30",
+        "dark": "#FF453A",
+        "tonalRamp": [
+          "oklch(15% 0.200 28.7)",
+          "oklch(26% 0.200 28.7)",
+          "oklch(37% 0.200 28.7)",
+          "oklch(48% 0.200 28.7)",
+          "oklch(59% 0.200 28.7)",
+          "oklch(70% 0.200 28.7)",
+          "oklch(82% 0.200 28.7)",
+          "oklch(95% 0.200 28.7)"
+        ]
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "Caution Orange (text)",
+        "canonical": "#B25000",
+        "dark": "#FFB340",
+        "tonalRamp": [
+          "oklch(15% 0.147 48.9)",
+          "oklch(26% 0.147 48.9)",
+          "oklch(37% 0.147 48.9)",
+          "oklch(48% 0.147 48.9)",
+          "oklch(59% 0.147 48.9)",
+          "oklch(70% 0.147 48.9)",
+          "oklch(82% 0.147 48.9)",
+          "oklch(95% 0.147 48.9)"
+        ]
+      },
+      "warn-fill": {
+        "role": "secondary",
+        "displayName": "Caution Orange (fill)",
+        "canonical": "#FF9500",
+        "dark": "#FF9F0A",
+        "tonalRamp": [
+          "oklch(15% 0.175 62.6)",
+          "oklch(26% 0.175 62.6)",
+          "oklch(37% 0.175 62.6)",
+          "oklch(48% 0.175 62.6)",
+          "oklch(59% 0.175 62.6)",
+          "oklch(70% 0.175 62.6)",
+          "oklch(82% 0.175 62.6)",
+          "oklch(95% 0.175 62.6)"
+        ]
+      },
+      "indigo": {
+        "role": "tertiary",
+        "displayName": "System Indigo",
+        "canonical": "#5856D6",
+        "dark": "#5E5CE6",
+        "tonalRamp": [
+          "oklch(15% 0.191 278.3)",
+          "oklch(26% 0.191 278.3)",
+          "oklch(37% 0.191 278.3)",
+          "oklch(48% 0.191 278.3)",
+          "oklch(59% 0.191 278.3)",
+          "oklch(70% 0.191 278.3)",
+          "oklch(82% 0.191 278.3)",
+          "oklch(95% 0.191 278.3)"
+        ]
+      },
+      "pink": {
+        "role": "tertiary",
+        "displayName": "System Pink",
+        "canonical": "#FF2D55",
+        "dark": "#FF375F",
+        "tonalRamp": [
+          "oklch(15% 0.200 17.9)",
+          "oklch(26% 0.200 17.9)",
+          "oklch(37% 0.200 17.9)",
+          "oklch(48% 0.200 17.9)",
+          "oklch(59% 0.200 17.9)",
+          "oklch(70% 0.200 17.9)",
+          "oklch(82% 0.200 17.9)",
+          "oklch(95% 0.200 17.9)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Grouped Grey",
+        "canonical": "#F2F2F7",
+        "dark": "#000000",
+        "tonalRamp": [
+          "oklch(15% 0.007 286.3)",
+          "oklch(26% 0.007 286.3)",
+          "oklch(37% 0.007 286.3)",
+          "oklch(48% 0.007 286.3)",
+          "oklch(59% 0.007 286.3)",
+          "oklch(70% 0.007 286.3)",
+          "oklch(82% 0.007 286.3)",
+          "oklch(95% 0.007 286.3)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#FFFFFF",
+        "dark": "#1C1C1E",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(37% 0.000 89.9)",
+          "oklch(48% 0.000 89.9)",
+          "oklch(59% 0.000 89.9)",
+          "oklch(70% 0.000 89.9)",
+          "oklch(82% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Inset Grey",
+        "canonical": "#F7F7FA",
+        "dark": "#242427",
+        "tonalRamp": [
+          "oklch(15% 0.004 286.3)",
+          "oklch(26% 0.004 286.3)",
+          "oklch(37% 0.004 286.3)",
+          "oklch(48% 0.004 286.3)",
+          "oklch(59% 0.004 286.3)",
+          "oklch(70% 0.004 286.3)",
+          "oklch(82% 0.004 286.3)",
+          "oklch(95% 0.004 286.3)"
+        ]
+      },
+      "fill": {
+        "role": "neutral",
+        "displayName": "Control Fill",
+        "canonical": "rgba(118, 118, 128, .12)",
+        "dark": "rgba(118, 118, 128, .24)",
+        "tonalRamp": [
+          "rgba(118, 118, 128, 0.04)",
+          "rgba(118, 118, 128, 0.08)",
+          "rgba(118, 118, 128, 0.12)",
+          "rgba(118, 118, 128, 0.2)",
+          "rgba(118, 118, 128, 0.32)",
+          "rgba(118, 118, 128, 0.48)",
+          "rgba(118, 118, 128, 0.64)",
+          "rgba(118, 118, 128, 0.8)"
+        ]
+      },
+      "fill-2": {
+        "role": "neutral",
+        "displayName": "Control Fill (hover)",
+        "canonical": "rgba(118, 118, 128, .2)",
+        "dark": "rgba(118, 118, 128, .34)",
+        "tonalRamp": [
+          "rgba(118, 118, 128, 0.04)",
+          "rgba(118, 118, 128, 0.08)",
+          "rgba(118, 118, 128, 0.12)",
+          "rgba(118, 118, 128, 0.2)",
+          "rgba(118, 118, 128, 0.32)",
+          "rgba(118, 118, 128, 0.48)",
+          "rgba(118, 118, 128, 0.64)",
+          "rgba(118, 118, 128, 0.8)"
+        ]
+      },
+      "separator": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(60, 60, 67, .12)",
+        "dark": "rgba(84, 84, 88, .42)",
+        "tonalRamp": [
+          "rgba(60, 60, 67, 0.04)",
+          "rgba(60, 60, 67, 0.08)",
+          "rgba(60, 60, 67, 0.12)",
+          "rgba(60, 60, 67, 0.2)",
+          "rgba(60, 60, 67, 0.32)",
+          "rgba(60, 60, 67, 0.48)",
+          "rgba(60, 60, 67, 0.64)",
+          "rgba(60, 60, 67, 0.8)"
+        ]
+      },
+      "separator-strong": {
+        "role": "neutral",
+        "displayName": "Hairline (strong)",
+        "canonical": "rgba(60, 60, 67, .22)",
+        "dark": "rgba(84, 84, 88, .7)",
+        "tonalRamp": [
+          "rgba(60, 60, 67, 0.04)",
+          "rgba(60, 60, 67, 0.08)",
+          "rgba(60, 60, 67, 0.12)",
+          "rgba(60, 60, 67, 0.2)",
+          "rgba(60, 60, 67, 0.32)",
+          "rgba(60, 60, 67, 0.48)",
+          "rgba(60, 60, 67, 0.64)",
+          "rgba(60, 60, 67, 0.8)"
+        ]
+      },
+      "label": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1D1D1F",
+        "dark": "#F5F5F7",
+        "tonalRamp": [
+          "oklch(15% 0.004 286.1)",
+          "oklch(26% 0.004 286.1)",
+          "oklch(37% 0.004 286.1)",
+          "oklch(48% 0.004 286.1)",
+          "oklch(59% 0.004 286.1)",
+          "oklch(70% 0.004 286.1)",
+          "oklch(82% 0.004 286.1)",
+          "oklch(95% 0.004 286.1)"
+        ]
+      },
+      "label-2": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#6E6E73",
+        "dark": "#AEAEB2",
+        "tonalRamp": [
+          "oklch(15% 0.008 286.1)",
+          "oklch(26% 0.008 286.1)",
+          "oklch(37% 0.008 286.1)",
+          "oklch(48% 0.008 286.1)",
+          "oklch(59% 0.008 286.1)",
+          "oklch(70% 0.008 286.1)",
+          "oklch(82% 0.008 286.1)",
+          "oklch(95% 0.008 286.1)"
+        ]
+      },
+      "label-3": {
+        "role": "neutral",
+        "displayName": "Tertiary Ink",
+        "canonical": "#737378",
+        "dark": "#98989D",
+        "tonalRamp": [
+          "oklch(15% 0.008 286.1)",
+          "oklch(26% 0.008 286.1)",
+          "oklch(37% 0.008 286.1)",
+          "oklch(48% 0.008 286.1)",
+          "oklch(59% 0.008 286.1)",
+          "oklch(70% 0.008 286.1)",
+          "oklch(82% 0.008 286.1)",
+          "oklch(95% 0.008 286.1)"
+        ]
+      },
+      "placeholder": {
+        "role": "neutral",
+        "displayName": "Placeholder Ink",
+        "canonical": "#636366",
+        "dark": "#8E8E93",
+        "tonalRamp": [
+          "oklch(15% 0.005 286.2)",
+          "oklch(26% 0.005 286.2)",
+          "oklch(37% 0.005 286.2)",
+          "oklch(48% 0.005 286.2)",
+          "oklch(59% 0.005 286.2)",
+          "oklch(70% 0.005 286.2)",
+          "oklch(82% 0.005 286.2)",
+          "oklch(95% 0.005 286.2)"
+        ]
+      },
+      "chart-grid": {
+        "role": "neutral",
+        "displayName": "Chart Grid",
+        "canonical": "rgba(60, 60, 67, .1)",
+        "dark": "rgba(84, 84, 88, .38)",
+        "tonalRamp": [
+          "rgba(60, 60, 67, 0.04)",
+          "rgba(60, 60, 67, 0.08)",
+          "rgba(60, 60, 67, 0.12)",
+          "rgba(60, 60, 67, 0.2)",
+          "rgba(60, 60, 67, 0.32)",
+          "rgba(60, 60, 67, 0.48)",
+          "rgba(60, 60, 67, 0.64)",
+          "rgba(60, 60, 67, 0.8)"
+        ]
+      },
+      "glass": {
+        "role": "neutral",
+        "displayName": "Bar Glass",
+        "canonical": "rgba(255, 255, 255, .64)",
+        "dark": "rgba(36, 36, 40, .56)",
+        "tonalRamp": [
+          "rgba(255, 255, 255, 0.04)",
+          "rgba(255, 255, 255, 0.08)",
+          "rgba(255, 255, 255, 0.12)",
+          "rgba(255, 255, 255, 0.2)",
+          "rgba(255, 255, 255, 0.32)",
+          "rgba(255, 255, 255, 0.48)",
+          "rgba(255, 255, 255, 0.64)",
+          "rgba(255, 255, 255, 0.8)"
+        ]
+      },
+      "glass-strong": {
+        "role": "neutral",
+        "displayName": "Sheet Glass",
+        "canonical": "rgba(255, 255, 255, .8)",
+        "dark": "rgba(44, 44, 48, .78)",
+        "tonalRamp": [
+          "rgba(255, 255, 255, 0.04)",
+          "rgba(255, 255, 255, 0.08)",
+          "rgba(255, 255, 255, 0.12)",
+          "rgba(255, 255, 255, 0.2)",
+          "rgba(255, 255, 255, 0.32)",
+          "rgba(255, 255, 255, 0.48)",
+          "rgba(255, 255, 255, 0.64)",
+          "rgba(255, 255, 255, 0.8)"
+        ]
+      },
+      "glass-edge": {
+        "role": "neutral",
+        "displayName": "Glass Edge",
+        "canonical": "rgba(255, 255, 255, .75)",
+        "dark": "rgba(255, 255, 255, .13)",
+        "tonalRamp": [
+          "rgba(255, 255, 255, 0.04)",
+          "rgba(255, 255, 255, 0.08)",
+          "rgba(255, 255, 255, 0.12)",
+          "rgba(255, 255, 255, 0.2)",
+          "rgba(255, 255, 255, 0.32)",
+          "rgba(255, 255, 255, 0.48)",
+          "rgba(255, 255, 255, 0.64)",
+          "rgba(255, 255, 255, 0.8)"
+        ]
+      },
+      "modal-overlay": {
+        "role": "neutral",
+        "displayName": "Sheet Scrim",
+        "canonical": "rgba(0, 0, 0, .24)",
+        "dark": "rgba(0, 0, 0, .5)",
+        "tonalRamp": [
+          "rgba(0, 0, 0, 0.04)",
+          "rgba(0, 0, 0, 0.08)",
+          "rgba(0, 0, 0, 0.12)",
+          "rgba(0, 0, 0, 0.2)",
+          "rgba(0, 0, 0, 0.32)",
+          "rgba(0, 0, 0, 0.48)",
+          "rgba(0, 0, 0, 0.64)",
+          "rgba(0, 0, 0, 0.8)"
+        ]
+      },
+      "tint-import": {
+        "role": "tertiary",
+        "displayName": "Import tint (System Cyan)",
+        "canonical": "#32ADE6",
+        "tonalRamp": [
+          "oklch(15% 0.133 233.9)",
+          "oklch(26% 0.133 233.9)",
+          "oklch(37% 0.133 233.9)",
+          "oklch(48% 0.133 233.9)",
+          "oklch(59% 0.133 233.9)",
+          "oklch(70% 0.133 233.9)",
+          "oklch(82% 0.133 233.9)",
+          "oklch(95% 0.133 233.9)"
+        ]
+      },
+      "tint-overview": {
+        "role": "tertiary",
+        "displayName": "Overview tint (System Blue)",
+        "canonical": "#007AFF",
+        "tonalRamp": [
+          "oklch(15% 0.200 257.4)",
+          "oklch(26% 0.200 257.4)",
+          "oklch(37% 0.200 257.4)",
+          "oklch(48% 0.200 257.4)",
+          "oklch(59% 0.200 257.4)",
+          "oklch(70% 0.200 257.4)",
+          "oklch(82% 0.200 257.4)",
+          "oklch(95% 0.200 257.4)"
+        ]
+      },
+      "tint-transactions": {
+        "role": "tertiary",
+        "displayName": "Transactions tint (System Teal)",
+        "canonical": "#30B0C7",
+        "tonalRamp": [
+          "oklch(15% 0.111 212.7)",
+          "oklch(26% 0.111 212.7)",
+          "oklch(37% 0.111 212.7)",
+          "oklch(48% 0.111 212.7)",
+          "oklch(59% 0.111 212.7)",
+          "oklch(70% 0.111 212.7)",
+          "oklch(82% 0.111 212.7)",
+          "oklch(95% 0.111 212.7)"
+        ]
+      },
+      "tint-budgets": {
+        "role": "tertiary",
+        "displayName": "Budgets tint (System Green)",
+        "canonical": "#34C759",
+        "tonalRamp": [
+          "oklch(15% 0.194 147.4)",
+          "oklch(26% 0.194 147.4)",
+          "oklch(37% 0.194 147.4)",
+          "oklch(48% 0.194 147.4)",
+          "oklch(59% 0.194 147.4)",
+          "oklch(70% 0.194 147.4)",
+          "oklch(82% 0.194 147.4)",
+          "oklch(95% 0.194 147.4)"
+        ]
+      },
+      "tint-insights": {
+        "role": "tertiary",
+        "displayName": "Insights tint (System Indigo)",
+        "canonical": "#5856D6",
+        "tonalRamp": [
+          "oklch(15% 0.191 278.3)",
+          "oklch(26% 0.191 278.3)",
+          "oklch(37% 0.191 278.3)",
+          "oklch(48% 0.191 278.3)",
+          "oklch(59% 0.191 278.3)",
+          "oklch(70% 0.191 278.3)",
+          "oklch(82% 0.191 278.3)",
+          "oklch(95% 0.191 278.3)"
+        ]
+      },
+      "tint-recurring": {
+        "role": "tertiary",
+        "displayName": "Recurring tint (System Orange)",
+        "canonical": "#FF9500",
+        "tonalRamp": [
+          "oklch(15% 0.175 62.6)",
+          "oklch(26% 0.175 62.6)",
+          "oklch(37% 0.175 62.6)",
+          "oklch(48% 0.175 62.6)",
+          "oklch(59% 0.175 62.6)",
+          "oklch(70% 0.175 62.6)",
+          "oklch(82% 0.175 62.6)",
+          "oklch(95% 0.175 62.6)"
+        ]
+      },
+      "tint-categories": {
+        "role": "tertiary",
+        "displayName": "Categories tint (System Pink)",
+        "canonical": "#FF2D55",
+        "tonalRamp": [
+          "oklch(15% 0.200 17.9)",
+          "oklch(26% 0.200 17.9)",
+          "oklch(37% 0.200 17.9)",
+          "oklch(48% 0.200 17.9)",
+          "oklch(59% 0.200 17.9)",
+          "oklch(70% 0.200 17.9)",
+          "oklch(82% 0.200 17.9)",
+          "oklch(95% 0.200 17.9)"
+        ]
+      },
+      "tint-settings": {
+        "role": "tertiary",
+        "displayName": "Settings tint (System Grey)",
+        "canonical": "#8E8E93",
+        "tonalRamp": [
+          "oklch(15% 0.007 286.2)",
+          "oklch(26% 0.007 286.2)",
+          "oklch(37% 0.007 286.2)",
+          "oklch(48% 0.007 286.2)",
+          "oklch(59% 0.007 286.2)",
+          "oklch(70% 0.007 286.2)",
+          "oklch(82% 0.007 286.2)",
+          "oklch(95% 0.007 286.2)"
+        ]
+      },
+      "neg-solid": {
+        "role": "Fill behind white text on the today marker and destructive buttons; white passes AA (5.4:1).",
+        "displayName": "Solid Alert Red",
+        "canonical": "#D70015",
+        "dark": "#D70015",
+        "tonalRamp": [
+          "oklch(15% 0.222 27.6)",
+          "oklch(26% 0.222 27.6)",
+          "oklch(37% 0.222 27.6)",
+          "oklch(48% 0.222 27.6)",
+          "oklch(59% 0.222 27.6)",
+          "oklch(70% 0.222 27.6)",
+          "oklch(82% 0.222 27.6)",
+          "oklch(95% 0.222 27.6)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Overview period title (34px) and page headings (32px); 26-27px on phones."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Sheet titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles; 16px variant for the day panel and upload slots."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and list rows; intros capped at 68ch."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, tabs, segments, inputs (14.5px/400). Active states step to 600."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Filter labels, card meta, section titles, table headers. Sentence case, label-2 ink."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Amounts in rows; always tabular, never wraps."
+      },
+      "figure-lead": {
+        "displayName": "Lead figure",
+        "purpose": "The period's Left over in the Overview summary."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgba(0,0,0,.04), 0 8px 24px -12px rgba(0,0,0,.08)",
+        "dark": "0 0 0 1px rgba(255,255,255,.04)",
+        "purpose": "Every solid content card and stat list."
+      },
+      {
+        "name": "glass",
+        "value": "0 10px 30px -6px rgba(20,20,40,.16), 0 2px 6px rgba(20,20,40,.06)",
+        "dark": "0 12px 36px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3)",
+        "purpose": "App bar, phone tab bar, toasts."
+      },
+      {
+        "name": "glass-rim",
+        "value": "inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.04)",
+        "dark": "inset 0 1px 0 rgba(255,255,255,.13), inset 0 -1px 0 rgba(0,0,0,.3)",
+        "purpose": "Rim highlight, always paired with glass or sheet shadow."
+      },
+      {
+        "name": "sheet",
+        "value": "0 30px 80px -20px rgba(0,0,0,.4)",
+        "purpose": "Modals, combined with glass-rim."
+      },
+      {
+        "name": "nav-indicator",
+        "value": "0 1px 2px rgba(0,0,0,.06), 0 6px 16px -6px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.9)",
+        "dark": "inset 0 1px 0 rgba(255,255,255,.18), 0 6px 16px -6px rgba(0,0,0,.6)",
+        "purpose": "The capsule under the active tab."
+      },
+      {
+        "name": "segment-active",
+        "value": "0 1px 2px rgba(0,0,0,.08), 0 3px 8px -3px rgba(0,0,0,.12)",
+        "dark": "none (background #636366)",
+        "purpose": "Active segment in segmented controls."
+      },
+      {
+        "name": "button-glow",
+        "value": "0 4px 14px -6px color-mix(in srgb, var(--accent) 80%, transparent)",
+        "purpose": "Primary buttons only."
+      },
+      {
+        "name": "calendar-selected",
+        "value": "0 0 0 2px var(--accent), 0 8px 20px -10px color-mix(in srgb, var(--accent) 60%, transparent)",
+        "purpose": "Selected calendar day."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2.5px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px",
+        "purpose": "Every interactive element via :focus-visible."
+      },
+      {
+        "name": "field-focus",
+        "value": "0 0 0 3.5px color-mix(in srgb, var(--accent) 32%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent)",
+        "purpose": "Inputs and selects on focus (background turns surface)."
+      }
+    ],
+    "materials": [
+      {
+        "name": "bar-glass",
+        "value": "background: var(--glass); backdrop-filter: blur(22px) saturate(185%); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow), var(--glass-rim)",
+        "purpose": "App bar (on ::before) and phone tab bar."
+      },
+      {
+        "name": "sheet-glass",
+        "value": "background: var(--glass-strong); backdrop-filter: blur(40px) saturate(190%); border: 1px solid var(--glass-edge)",
+        "purpose": "Modals, over a modal-overlay scrim blurred 6px."
+      },
+      {
+        "name": "toast-glass",
+        "value": "background: var(--glass-strong); backdrop-filter: blur(30px) saturate(190%); border: 1px solid var(--glass-edge)",
+        "purpose": "Toasts."
+      },
+      {
+        "name": "ambient",
+        "value": "radial-gradient(52rem 30rem at 8% -6%, tint 26%), radial-gradient(44rem 28rem at 96% 4%, tint 14%), radial-gradient(40rem 26rem at 70% 108%, tint 9%); opacity .85 in dark",
+        "purpose": "Fixed field of page-tint light behind the glass."
+      },
+      {
+        "name": "no-glass-fallback",
+        "value": "@supports not (backdrop-filter) -> background: var(--surface)",
+        "purpose": "Solid fallback for all glass."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "Entrances and state changes: page rise .45s, sheet-in and toast-in .4s, day panel rise .4s, scrim fade .25s, tint cross-fade .7s, chevron rotate .3s."
+      },
+      {
+        "name": "spring",
+        "value": "cubic-bezier(.3, 1.16, .5, 1)",
+        "purpose": "The nav indicator glide (.55s, transform + width): the one travelling spring. Also brief press scales (.92-.98, .2-.25s)."
+      },
+      {
+        "name": "rise",
+        "value": "from opacity 0, translateY(8px)",
+        "purpose": "Page and day panel entrance."
+      },
+      {
+        "name": "sheet-in",
+        "value": "from opacity 0, translateY(16px) scale(.96)",
+        "purpose": "Sheet entrance."
+      },
+      {
+        "name": "toast-in",
+        "value": "from opacity 0, translateY(12px) scale(.96)",
+        "purpose": "Toast entrance."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { animation/transition-duration: .01ms }",
+        "purpose": "All CSS motion collapses; scrollIntoView becomes instant."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "380px",
+        "purpose": "Smallest phones: upload slots one column."
+      },
+      {
+        "name": "phone",
+        "value": "760px",
+        "purpose": "Bottom glass tab bar, bottom sheets, list-row transactions, compact calendar."
+      },
+      {
+        "name": "two-col",
+        "value": "1100px",
+        "purpose": "Pages become a two-column grid; side column sits beside the calendar."
+      },
+      {
+        "name": "compact-tabs",
+        "value": "1240px",
+        "purpose": "Below this, inactive tabs show icons only."
+      },
+      {
+        "name": "wide",
+        "value": "1500px",
+        "purpose": "Overview becomes a six-column grid; side column 380px."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action in a region (Import, See your overview, sheet confirm). White text only ever sits on accent-fill.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v12\"/><path d=\"M7 10l5 5 5-5\"/><path d=\"M5 21h14\"/></svg><span>Import</span></button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 18px; border: 0; border-radius: 999px; font: 500 14px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; letter-spacing: -.01em; cursor: pointer; transition: background .15s, transform .2s cubic-bezier(.3,1.16,.5,1); } .ds-btn-primary { background: var(--accent-fill, #0068D6); color: #fff; font-weight: 600; box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--accent, #007AFF) 80%, transparent); } .ds-btn-primary:hover { background: color-mix(in srgb, var(--accent-fill, #0068D6) 88%, #000); } .ds-btn:active { transform: scale(.97); } .ds-btn:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, #007AFF) 70%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The default button: a grey fill capsule.",
+      "html": "<button class=\"ds-btn-2\">Add account</button>",
+      "css": ".ds-btn-2 { display: inline-flex; align-items: center; height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--fill, rgba(118,118,128,.12)); color: var(--label, #1D1D1F); font: 500 14px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; letter-spacing: -.01em; cursor: pointer; transition: background .15s, transform .2s cubic-bezier(.3,1.16,.5,1); } .ds-btn-2:hover { background: var(--fill-2, rgba(118,118,128,.2)); } .ds-btn-2:active { transform: scale(.97); } .ds-btn-2:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, #007AFF) 70%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Account and category toggles: a colour dot in a fill capsule; on = own colour mixed 15% with an inset ring.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-on\" style=\"--c:#007AFF\"><i></i>Cheque</button><button class=\"ds-chip\" style=\"--c:#34C759\"><i></i>Joint</button><button class=\"ds-chip ds-all\">All</button></div>",
+      "css": ".ds-chips { display: flex; gap: 6px; flex-wrap: wrap; } .ds-chip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 0; border-radius: 999px; background: var(--fill, rgba(118,118,128,.12)); color: var(--label, #1D1D1F); font: 500 13.5px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; cursor: pointer; transition: background .15s, box-shadow .15s; } .ds-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .ds-chip:hover { background: var(--fill-2, rgba(118,118,128,.2)); } .ds-chip.ds-on { background: color-mix(in srgb, var(--c) 15%, var(--surface, #fff)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, transparent); } .ds-chip.ds-all { background: var(--label, #1D1D1F); color: var(--surface, #fff); } .ds-chip:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, #007AFF) 70%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented-active",
+      "description": "Period length switch: fill track, lifted surface capsule for the active segment.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"ds-on\" aria-pressed=\"true\">Month</button><button aria-pressed=\"false\">Week</button><button aria-pressed=\"false\">Year</button><button aria-pressed=\"false\">All time</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--fill, rgba(118,118,128,.12)); } .ds-seg button { height: 32px; padding: 0 15px; border: 0; border-radius: 999px; background: none; color: var(--label, #1D1D1F); font: 500 13.5px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; cursor: pointer; transition: background .2s, box-shadow .2s; } .ds-seg button:hover:not(.ds-on) { background: var(--fill, rgba(118,118,128,.12)); } .ds-seg .ds-on { background: var(--surface, #fff); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 3px 8px -3px rgba(0,0,0,.12); } .ds-seg button:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, #007AFF) 70%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Borderless fill field; focus turns it white with an accent halo and edge.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"e.g. Transfer to savings\" aria-label=\"Transfer keyword\">",
+      "css": ".ds-input { height: 38px; padding: 0 13px; border: 0; border-radius: 12px; background: var(--fill, rgba(118,118,128,.12)); color: var(--label, #1D1D1F); font: 400 14.5px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; letter-spacing: -.01em; outline: none; transition: box-shadow .15s, background-color .15s; } .ds-input::placeholder { color: var(--placeholder, #636366); opacity: 1; } .ds-input:focus { background: var(--surface, #fff); box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--accent, #007AFF) 32%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent, #007AFF) 60%, transparent); }"
+    },
+    {
+      "name": "Glass App Bar",
+      "kind": "nav",
+      "refersTo": "appbar",
+      "description": "Floating bar-glass navigation with the sliding indicator under the active tab; the active icon takes the page tint.",
+      "html": "<header class=\"ds-appbar\"><span class=\"ds-brand\"><span class=\"ds-mark\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16.5\" rx=\"3.5\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/></svg></span>Budget Tracker</span><nav class=\"ds-nav\"><button><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v12\"/><path d=\"M7 10l5 5 5-5\"/><path d=\"M5 21h14\"/></svg><span>Import</span></button><button class=\"ds-active\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16.5\" rx=\"3.5\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/></svg><span>Overview</span></button><button><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6h12M9 12h12M9 18h12\"/><circle cx=\"4.5\" cy=\"6\" r=\"1.2\"/><circle cx=\"4.5\" cy=\"12\" r=\"1.2\"/><circle cx=\"4.5\" cy=\"18\" r=\"1.2\"/></svg><span>Transactions</span></button><button><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3a9 9 0 1 0 9 9h-9z\"/><path d=\"M15 2.6A9 9 0 0 1 21.4 9H15z\"/></svg><span>Budgets</span></button></nav></header>",
+      "css": ".ds-appbar { --tint: #007AFF; display: flex; align-items: center; gap: 16px; padding: 7px 8px 7px 12px; border-radius: 24px; background: var(--glass, rgba(255,255,255,.64)); -webkit-backdrop-filter: blur(22px) saturate(185%); backdrop-filter: blur(22px) saturate(185%); border: 1px solid var(--glass-edge, rgba(255,255,255,.75)); box-shadow: 0 10px 30px -6px rgba(20,20,40,.16), 0 2px 6px rgba(20,20,40,.06), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.04); } .ds-brand { display: flex; align-items: center; gap: 10px; font: 700 16px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; letter-spacing: -.015em; color: var(--label, #1D1D1F); } .ds-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--tint) 62%, #fff), var(--tint) 58%, color-mix(in srgb, var(--tint) 78%, #000)); } .ds-nav { display: flex; gap: 2px; margin: 0 auto; } .ds-nav button { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--label-2, #6E6E73); font: 500 14px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; letter-spacing: -.01em; cursor: pointer; transition: color .2s, background .55s cubic-bezier(.3,1.16,.5,1); } .ds-nav button:hover { color: var(--label, #1D1D1F); } .ds-nav .ds-active { color: var(--label, #1D1D1F); font-weight: 600; background: var(--surface, #fff); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 16px -6px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.9); } .ds-nav .ds-active svg { color: var(--tint); } .ds-nav button:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, #007AFF) 70%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Summary Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Solid content card with label/value rows; each figure is a button into its transactions, with a chevron at rest.",
+      "html": "<section class=\"ds-card\"><h2>March 2024</h2><button class=\"ds-row\"><span>Money in</span><b class=\"ds-pos\">$4,528.00</b><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></button><button class=\"ds-row\"><span>Spent</span><b>$810.00</b><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></button><button class=\"ds-row ds-lead\"><span>Left over</span><b class=\"ds-pos\">$3,718.00</b><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></button></section>",
+      "css": ".ds-card { width: 340px; background: var(--surface, #fff); border-radius: 26px; padding: 20px 22px 22px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px -12px rgba(0,0,0,.08); color: var(--label, #1D1D1F); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; } .ds-card h2 { margin: 0 0 10px; font: 650 17px/1.25 -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; letter-spacing: -.016em; } .ds-row { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--separator, rgba(60,60,67,.12)); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ds-row:first-of-type { border-top: 0; } .ds-row span { flex: 1; font-size: 14.5px; color: var(--label-2, #6E6E73); } .ds-row b { font: 700 17px/1.15 -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-row.ds-lead b { font-size: 24px; } .ds-row svg { color: var(--label-3, #737378); align-self: center; } .ds-row:hover span { color: var(--accent-text, #0066CC); } .ds-row:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, #007AFF) 70%, transparent); outline-offset: 2px; border-radius: 8px; } .ds-pos { color: var(--pos, #248A3D); }"
+    },
+    {
+      "name": "Month Calendar Days",
+      "kind": "custom",
+      "refersTo": "calendar-day",
+      "description": "Signature: day tiles with tabular spend, a category-coloured spend bar, and bill capsules (solid = paid, dashed = expected). Today's numeral sits in a red capsule.",
+      "html": "<div class=\"ds-cal\"><button class=\"ds-day\"><span class=\"ds-n\">1</span><span class=\"ds-amt\">$250</span><span class=\"ds-bill ds-paid\" style=\"--c:#5856D6\"><span>Genesis</span> $155</span><span class=\"ds-bar\" style=\"width:100%\"><i style=\"flex:155;background:#5856D6\"></i><i style=\"flex:95;background:#30B0C7\"></i></span></button><button class=\"ds-day ds-sel\"><span class=\"ds-n\">8</span><span class=\"ds-amt\">$60</span><span class=\"ds-bill ds-paid\" style=\"--c:#5856D6\"><span>Watercare</span> $60</span><span class=\"ds-bar\" style=\"width:24%\"><i style=\"flex:1;background:#5856D6\"></i></span></button><button class=\"ds-day ds-empty\"><span class=\"ds-n ds-today\">16</span></button><button class=\"ds-day ds-empty\"><span class=\"ds-n\">1</span><span class=\"ds-bill\" style=\"--c:#5856D6\"><span>Genesis</span> ~$148</span></button></div>",
+      "css": ".ds-cal { display: grid; grid-template-columns: repeat(4, 120px); gap: 6px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; } .ds-day { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 98px; padding: 8px 9px 9px; border: 0; border-radius: 14px; background: var(--surface-2, #F7F7FA); color: var(--label, #1D1D1F); font: inherit; text-align: left; cursor: pointer; overflow: hidden; transition: background .2s, box-shadow .2s, transform .25s cubic-bezier(.3,1.16,.5,1); } .ds-day:hover { background: color-mix(in srgb, #007AFF 8%, var(--surface-2, #F7F7FA)); } .ds-day:active { transform: scale(.97); } .ds-day:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, #007AFF) 70%, transparent); outline-offset: 2px; } .ds-day.ds-empty { background: none; } .ds-day.ds-empty:hover { background: var(--fill, rgba(118,118,128,.12)); } .ds-day.ds-sel { background: var(--surface, #fff); box-shadow: 0 0 0 2px var(--accent, #007AFF), 0 8px 20px -10px color-mix(in srgb, var(--accent, #007AFF) 60%, transparent); } .ds-n { font-size: 13px; font-weight: 600; color: var(--label-2, #6E6E73); line-height: 22px; } .ds-today { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--neg-fill, #FF3B30); color: #fff; } .ds-amt { font-size: 15px; font-weight: 650; letter-spacing: -.015em; font-variant-numeric: tabular-nums; } .ds-bill { display: inline-flex; gap: 3px; max-width: 100%; padding: 2px 7px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--c) 75%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-bill span { overflow: hidden; text-overflow: ellipsis; } .ds-bill.ds-paid { border-style: solid; background: color-mix(in srgb, var(--c) 16%, transparent); } .ds-bar { display: flex; gap: 1.5px; height: 5px; margin-top: auto; border-radius: 3px; overflow: hidden; } .ds-bar i { display: block; min-width: 2px; }"
+    },
+    {
+      "name": "Budget Meter Row",
+      "kind": "custom",
+      "refersTo": "meter",
+      "description": "Side-column budget: dot, name, tabular 'used of limit', and a 6px meter that turns warn at 80% and neg over 100%.",
+      "html": "<div class=\"ds-bud\"><div class=\"ds-bud-row\"><i style=\"background:#FF3B30\"></i><span>Groceries</span><b>$363.00 <small>of $400.00</small></b></div><div class=\"ds-meter ds-near\"><i style=\"width:91%\"></i></div></div>",
+      "css": ".ds-bud { width: 300px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; color: var(--label, #1D1D1F); } .ds-bud-row { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; } .ds-bud-row i { width: 8px; height: 8px; border-radius: 50%; } .ds-bud-row span { flex: 1; font-size: 14.5px; } .ds-bud-row b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-bud-row small { font-size: 13px; font-weight: 400; color: var(--label-2, #6E6E73); } .ds-meter { height: 6px; border-radius: 3px; background: var(--fill, rgba(118,118,128,.12)); overflow: hidden; } .ds-meter i { display: block; height: 100%; border-radius: 3px; background: var(--pos-fill, #34C759); } .ds-meter.ds-near i { background: var(--warn-fill, #FF9500); }"
+    },
+    {
+      "name": "Toast",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Toast-glass capsule with a leading status dot (never a side stripe), an optional action and an icon close.",
+      "html": "<div class=\"ds-toast\" role=\"status\"><span>Deleted 1 transaction</span><button class=\"ds-toast-act\">Undo</button><button class=\"ds-toast-x\" aria-label=\"Dismiss\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button></div>",
+      "css": ".ds-toast { display: inline-flex; align-items: center; gap: 12px; padding: 10px 8px 10px 16px; border-radius: 20px; border: 1px solid var(--glass-edge, rgba(255,255,255,.75)); background: var(--glass-strong, rgba(255,255,255,.8)); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%); box-shadow: 0 10px 30px -6px rgba(20,20,40,.16), 0 2px 6px rgba(20,20,40,.06), inset 0 1px 0 rgba(255,255,255,.9); color: var(--label, #1D1D1F); font: 400 14px/1.3 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; } .ds-toast::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--pos-fill, #34C759); } .ds-toast-act { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill, rgba(118,118,128,.12)); color: var(--accent-text, #0066CC); font: 600 13.5px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; cursor: pointer; } .ds-toast-act:hover { background: var(--fill-2, rgba(118,118,128,.2)); } .ds-toast-x { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 999px; background: none; color: var(--label-2, #6E6E73); cursor: pointer; } .ds-toast-x:hover { background: var(--fill, rgba(118,118,128,.12)); } .ds-toast button:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, #007AFF) 70%, transparent); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Wall Planner Under Glass",
+    "overview": "The app is a household month planner seen through Apple's glass. A month calendar of daily spending, with bills sitting on their dates, is the working surface; a thin sheet of frosted glass floats above it carrying the navigation. Content is solid, quiet and rounded: white cards on a pale grouped-grey ground (black and near-black in dark mode). The only translucent things are the things you steer with: the app bar, the phone tab bar, sheets and toasts. Everything else is paper.\n\nEach page owns one Apple system colour, its tint. The tint does not paint the content; it lights the ambient field behind the glass (three soft radial washes at 26%, 14% and 9%), colours the active tab's icon and the brand mark, and cross-fades over 0.7s when you change page. Density is that of a native utility: 15px body text, 38px capsule controls, label/value rows separated by hairlines, numbers in tabular figures. Figures are never shouted from tiles; they sit at the right edge of a labelled row and open the transactions behind them.\n\nThis system replaces the category default of KPI tiles over a flat sidebar. It is not a dashboard of hero numbers, not a dark neon finance app, and not glass everywhere: frosted content cards are what this system exists to avoid.",
+    "keyCharacteristics": [
+      "Glass on the navigation layer only; solid rounded cards for content.",
+      "Apple system colours with paired light/dark values; shapes use the bright `-fill` variant, text uses the darker AA variant.",
+      "One tint per page, carried by ambient light, not by content.",
+      "System font stack, weight-ranked type, tabular figures on every amount.",
+      "Capsules for every control; continuous large radii (26px) for cards.",
+      "One travelling spring: the glass capsule that slides under the active tab."
+    ],
+    "rules": [
+      {
+        "name": "The Fill-for-Shapes Rule",
+        "body": "Every system colour comes in two values: the bright `-fill` for dots, meters, bars and capsules, the darker plain value for text. Never set text in a `-fill` colour, and never put white text on anything but `accent-fill`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Expense Rule",
+        "body": "Money out is set in Ink; only money in is green. Red is reserved for over budget, negative net, errors and deletion, so it still means something when it appears.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tint Is Light Rule",
+        "body": "The page tint lights the ambient field and marks the active tab. It never fills a content card, a heading or body text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every amount, date column and count is set with `font-variant-numeric: tabular-nums`. The body turns tabular figures off by default; each numeric element opts in, so prose keeps proportional figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Weight-Ranks Rule",
+        "body": "The scale is tight (12.5–34px). Rank with weight (400, 500, 600, 650, 700) and ink (label, label-2) before reaching for a bigger size.",
+        "section": "typography"
+      },
+      {
+        "name": "The Unbroken Figure Rule",
+        "body": "A figure never wraps mid-number: values are `white-space: nowrap` and shrink (`clamp(17px, 1.5vw, 21px)`) rather than break.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass Is for Steering Rule",
+        "body": "Backdrop blur appears on exactly four things: the app bar, the phone tab bar, sheets and toasts. Cards, panels, calendar days, chips and tables are never translucent.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Paper Stays Flat Rule",
+        "body": "Content cards carry only the card shadow. They do not lift on hover; interactivity is shown with fill and ink changes.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep glass (`backdrop-filter` blur + saturate, translucent fill, 1px glass edge, rim highlight) on the app bar, phone tab bar, sheets and toasts only.",
+      "**Do** put content on solid `surface` cards with 26px radius and the card shadow; nest with `surface-2`.",
+      "**Do** give each page one tint via `body[data-page]` and let it light the ambient field and the active tab icon.",
+      "**Do** use `accent-fill` (#0068D6) behind any white text; use `accent-text`, `pos`, `neg` and `warn` for coloured text and the `-fill` variants for shapes.",
+      "**Do** set every amount in tabular figures and keep figures on one line.",
+      "**Do** present sets of figures as label/value rows with hairline separators, and make every headline figure open the transactions behind it (with a chevron at rest).",
+      "**Do** mark bills on the calendar as capsules: solid when paid, dashed when expected.",
+      "**Do** keep the 2.5px accent focus ring (`color-mix` accent 70%, 2px offset) on every interactive element, and the halo-plus-edge focus on fields.",
+      "**Do** draw icons only from the `icon()` SVG set.",
+      "**Do** honour `prefers-reduced-motion`: animations and transitions collapse to 0.01ms and programmatic scrolling becomes instant.",
+      "**Do** define a dark value for every new colour token under `html.dark`."
+    ],
+    "donts": [
+      "**Don't** make content cards, calendar days, chips or tables translucent or blurred.",
+      "**Don't** use coloured side stripes (`border-left` accents) on cards, alerts, toasts or rows; status is a leading dot or a tinted background.",
+      "**Don't** build big-number KPI tiles; figures live in labelled rows.",
+      "**Don't** use emoji or text glyphs as icons.",
+      "**Don't** set text in a `-fill` colour or in a category colour; categories are shown with dots, bars and rings.",
+      "**Don't** colour expenses red in text; red means over budget, negative, error or delete.",
+      "**Don't** add a second travelling spring animation; the sliding nav indicator is the one. The spring curve is otherwise used only for brief press-scale feedback (scale .92–.98, ≤0.25s).",
+      "**Don't** add borders around content cards or uppercase, letter-spaced labels and eyebrows above titles.",
+      "**Don't** load web fonts or any external resource; the type is the platform's."
+    ]
+  }
+}

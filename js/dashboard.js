@@ -5,26 +5,34 @@ function buildPeriodList() {
   if (periodMode === 'all') { periodList = ['All time']; periodIndex = 0; activePeriod = null; return; }
   const keys = new Set(allTx.filter(t => t.type !== 'transfer').map(t => pKey(t)));
   periodList = [...keys].filter(k => k !== 'Unknown').sort();
-  // keep the period the user is viewing if it still exists; otherwise default to the most recent
+  const latestIndex = periodList.length - 1;
+  // the month or week after the latest import joins the list when bills are expected in it,
+  // so you can step forward and see what's coming up on the calendar
+  if ((periodMode === 'month' || periodMode === 'week') && periodList.length && typeof expectedBills === 'function') {
+    const latest = allTx.reduce((m, t) => (t.dateObj && t.dateObj > m ? t.dateObj : m), new Date(0));
+    const next = periodMode === 'month' ? new Date(latest.getFullYear(), latest.getMonth() + 1, 1) : new Date(latest.getFullYear(), latest.getMonth(), latest.getDate() + 7);
+    const nextKey = pKey({ dateObj: next });
+    const until = periodMode === 'month' ? new Date(next.getFullYear(), next.getMonth() + 1, 0) : new Date(next.getFullYear(), next.getMonth(), next.getDate() + 7);
+    if (!keys.has(nextKey) && expectedBills(until).bills.some(b => pKey({ dateObj: b.date }) === nextKey)) periodList.push(nextKey);
+  }
+  // keep the period the user is viewing if it still exists; otherwise default to the most recent with data
   const keep = activePeriod ? periodList.indexOf(activePeriod) : -1;
-  periodIndex = keep >= 0 ? keep : periodList.length - 1;
+  periodIndex = keep >= 0 ? keep : latestIndex;
   activePeriod = periodList[periodIndex] || null;
 }
 
 function renderPeriodNav() {
-  const nav = document.getElementById('periodNav');
   const jump = document.getElementById('periodJump');
   const isAll = periodMode === 'all';
-  // hide nav arrows and jump dropdown in "all time" mode but keep space
-  nav.style.display = isAll ? 'none' : 'flex';
-  jump.style.display = isAll ? 'none' : 'block';
+  // "All time" has nothing to step through: keep the title, hide the arrows and the jump list
+  document.getElementById('periodPrev').hidden = isAll;
+  document.getElementById('periodNext').hidden = isAll;
+  jump.hidden = isAll;
+  document.getElementById('periodLabel').textContent = isAll ? 'All time' : activePeriod ? pLabel(activePeriod) : 'No data yet';
   if (!isAll) {
-    document.getElementById('periodLabel').textContent = activePeriod ? pLabel(activePeriod) : '—';
     document.getElementById('periodPrev').disabled = periodIndex <= 0;
     document.getElementById('periodNext').disabled = periodIndex >= periodList.length - 1;
     jump.innerHTML = periodList.map((p, i) => `<option value="${i}"${i === periodIndex ? ' selected' : ''}>${pLabel(p)}</option>`).join('');
-  } else {
-    document.getElementById('periodLabel').textContent = '';
   }
 }
 
@@ -34,23 +42,20 @@ document.getElementById('periodJump').onchange = e => { periodIndex = +e.target.
 // Only dashboard period tabs (not budget period tabs)
 document.querySelectorAll('#page-dashboard .period-tab').forEach(btn => btn.onclick = () => {
   document.querySelectorAll('#page-dashboard .period-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#page-dashboard .period-tab').forEach(b => b.setAttribute('aria-pressed', b === btn));
   btn.classList.add('active'); periodMode = btn.dataset.period; buildPeriodList(); refreshDashboard();
 });
 
 // ═══════════════════════════════════════════════════════
 // ACCOUNT + CATEGORY CHIPS
 // ═══════════════════════════════════════════════════════
-function acctChipStyle(a, active) {
-  return active
-    ? `background:${a.color}22;color:${a.color};border-color:${a.color}88;`
-    : `background:var(--bg4);color:var(--text4);border-color:var(--border2);`;
+// Account filter chips: toggle buttons tinted with the account colour
+function acctChipHtml(a, on) {
+  return `<button type="button" class="chip acct-chip${on ? ' on' : ''}" data-acct="${esc(a.id)}" style="--c:${esc(a.color)}" aria-pressed="${on}"><span class="dot"></span>${esc(a.label)}</button>`;
 }
 function renderDashAcctChips() {
   const wrap = document.getElementById('dashAcctChips');
-  wrap.innerHTML = ACCOUNTS.map(a => {
-    const on = dashAcctFilter.has(a.id);
-    return `<span class="chip" data-acct="${esc(a.id)}" style="${acctChipStyle(a, on)}">${esc(a.label)}</span>`;
-  }).join('');
+  wrap.innerHTML = ACCOUNTS.map(a => acctChipHtml(a, dashAcctFilter.has(a.id))).join('');
   wrap.querySelectorAll('.chip').forEach(chip => chip.onclick = () => {
     const id = chip.dataset.acct;
     if (dashAcctFilter.has(id)) { if (dashAcctFilter.size > 1) dashAcctFilter.delete(id); }
@@ -66,34 +71,17 @@ function buildDashCatChips() {
   if (!availWrap || !selWrap) return;
 
   if (!cats.length) {
-    availWrap.innerHTML = '<span style="font-size:12px;color:var(--text4);font-style:italic;">No categories yet</span>';
+    availWrap.innerHTML = '<span class="chip-empty">Categories appear here once transactions have them.</span>';
     selWrap.innerHTML = '';
     return;
   }
 
   const allSelected = dashCatFilter.size === 0;
-  const selectedCats = cats.filter(c => dashCatFilter.has(c));
-  const availableCats = cats.filter(c => !dashCatFilter.has(c));
-
-  // Available row — All pill + unselected categories
-  availWrap.innerHTML = [
-    `<span class="chip cat-chip${allSelected ? ' on' : ''}" data-cat="__all__"
-  style="${allSelected ? 'background:var(--text);color:var(--bg);border-color:var(--text);' : ''}font-weight:600;flex-shrink:0;">All</span>`,
-    ...availableCats.map(c => {
-      const color = getCatColor(c);
-      return `<span class="chip cat-chip" data-cat="${esc(c)}"
-    style="flex-shrink:0;border-color:${color};color:${color};">${esc(c)}</span>`;
-    })
-  ].join('');
-
-  // Selected row — active categories
-  selWrap.innerHTML = selectedCats.length
-    ? selectedCats.map(c => {
-      const color = getCatColor(c);
-      return `<span class="chip cat-chip on" data-cat="${esc(c)}"
-      style="flex-shrink:0;background:${color};border-color:${color};color:#fff;">${esc(c)}</span>`;
-    }).join('')
-    : `<span style="font-size:12px;color:var(--text4);font-style:italic;">None — showing all</span>`;
+  const chip = (c, on) => `<button type="button" class="chip cat-chip${on ? ' on' : ''}" data-cat="${esc(c)}" style="--c:${getCatColor(c)}" aria-pressed="${on}"><span class="dot"></span>${esc(c)}</button>`;
+  // Selected categories first (filled), then the rest; "All" clears the filter
+  selWrap.innerHTML = `<button type="button" class="chip cat-chip all${allSelected ? ' on' : ''}" data-cat="__all__" aria-pressed="${allSelected}">All</button>`
+    + cats.filter(c => dashCatFilter.has(c)).map(c => chip(c, true)).join('');
+  availWrap.innerHTML = cats.filter(c => !dashCatFilter.has(c)).map(c => chip(c, false)).join('');
 
   // Click handlers on both rows
   [availWrap, selWrap].forEach(wrap => {
@@ -108,10 +96,7 @@ function buildDashCatChips() {
 }
 function renderTxAcctChips() {
   const wrap = document.getElementById('txAcctChips');
-  wrap.innerHTML = ACCOUNTS.map(a => {
-    const on = txAcctFilter.has(a.id);
-    return `<span class="chip" data-acct="${esc(a.id)}" style="${acctChipStyle(a, on)}">${esc(a.label)}</span>`;
-  }).join('');
+  wrap.innerHTML = ACCOUNTS.map(a => acctChipHtml(a, txAcctFilter.has(a.id))).join('');
   wrap.querySelectorAll('.chip').forEach(chip => chip.onclick = () => {
     const id = chip.dataset.acct;
     if (txAcctFilter.has(id)) { if (txAcctFilter.size > 1) txAcctFilter.delete(id); }
@@ -131,13 +116,7 @@ function budgetWeekly(cat) { const e = budgetEntry(cat); if (e.weekly) return e.
 
 // ── Chart theme helper ───────────────────────────────
 function chartTheme() {
-  const dark = document.documentElement.classList.contains('dark');
-  return {
-    fg: dark ? '#9da3b4' : '#666',
-    grid: dark ? '#2a2d37' : '#f0f0ee',
-    zero: dark ? '#444' : '#bbb',
-    bg: dark ? '#1c1f26' : '#fff',
-  };
+  return { fg: sys('label-2'), grid: sys('chart-grid'), zero: sys('label-3'), bg: sys('surface') };
 }
 
 function getCatColor(name) {
@@ -175,8 +154,16 @@ function refreshDashboard() {
   buildDashCatChips();
   dashBaseCache = null;
   dashBaseCache = getDashBaseTx();
+  // a period with nothing in it gets one line instead of six empty charts
+  const none = !dashBaseCache.length;
+  document.querySelectorAll('#page-dashboard .dash-charts').forEach(el => { el.hidden = none; });
+  document.getElementById('dashChartsEmpty').hidden = !none;
   try {
     buildMetrics();
+    buildMonthCalendar();
+    if (none) document.getElementById('dashChartsEmptyText').textContent = activePeriod && periodMode !== 'all'
+      ? `No transactions in ${pLabel(activePeriod)} yet${document.querySelector('#calGrid .cal-bill') ? ' — expected bills are on the calendar above' : ''}.`
+      : 'No transactions match these filters.';
     buildPieChart();
     buildBarChart();
     buildNetChart();
@@ -202,11 +189,20 @@ function buildMetrics() {
   const inc = src.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
   const exp = Math.abs(src.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0));
   const net = inc - exp;
-  document.getElementById('metrics').innerHTML = `
-<div class="metric"><div class="metric-label">Income</div><div class="metric-value income">${fmt(inc)}</div></div>
-<div class="metric"><div class="metric-label">Expenses</div><div class="metric-value expense">${fmt(exp)}</div></div>
-<div class="metric"><div class="metric-label">Net</div><div class="metric-value net ${net >= 0 ? 'pos' : 'neg'}">${net < 0 ? '-' : ''}${fmt(net)}</div></div>
-<div class="metric"><div class="metric-label">Transactions</div><div class="metric-value">${src.length}</div></div>`;
+  // each figure is a button that opens the rows behind it in the period's transaction list
+  const box = document.getElementById('metrics');
+  const chev = `<span class="row-chev" aria-hidden="true">${icon('chevron-right', { size: 14 })}</span>`;
+  box.innerHTML = `
+<button type="button" class="metric" data-type="income" title="Show money in"><span class="metric-label">Money in</span><span class="metric-value income">${fmt(inc)}</span>${chev}</button>
+<button type="button" class="metric" data-type="expense" title="Show spending"><span class="metric-label">Spent</span><span class="metric-value expense">${fmt(exp)}</span>${chev}</button>
+<button type="button" class="metric metric-net" data-type="" title="Show all transactions"><span class="metric-label">${net >= 0 ? 'Left over' : 'Overspent'}</span><span class="metric-value net ${net >= 0 ? 'pos' : 'neg'}">${net < 0 ? '-' : ''}${fmt(net)}</span>${chev}</button>
+<button type="button" class="metric" data-type="" title="Show all transactions"><span class="metric-label">Transactions</span><span class="metric-value">${src.length}</span>${chev}</button>`;
+  box.querySelectorAll('.metric').forEach(b => b.onclick = () => {
+    dashTxTypeFilter = b.dataset.type; dashTxPage = 1;
+    document.getElementById('dashTxTypeFilter').value = b.dataset.type;
+    buildPeriodTxCard();
+    document.getElementById('periodTxCard').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  });
 }
 
 function buildPieChart() {
@@ -223,7 +219,7 @@ function buildPieChart() {
         data: sorted.map(e => e[1]),
         backgroundColor: sorted.map(e => getCatColor(e[0])),
         borderWidth: 2,
-        borderColor: '#fff',
+        borderColor: sys('surface'),
         hoverOffset: 6,
       }]
     },
@@ -307,7 +303,7 @@ function buildMainCatPieChart() {
     const activeSubs = subs.filter(s => spentCats.has(s));
     return `<div style="min-width:0">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;">
-    <span style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${color}">${esc(name)}</span>
+    <span style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--label)">${esc(name)}</span>
     <span style="font-size:12px;color:var(--text3);white-space:nowrap">${pct}% · ${fmt(amt)}</span>
   </div>
   <div class="cat-bar"><div class="cat-bar-fill" style="width:${pct}%;background:${color}"></div></div>
@@ -343,12 +339,12 @@ function buildBarChart() {
     data: {
       labels: g.map(x => subLabel(x[0])), datasets: [
         {
-          label: 'Income', data: g.map(x => x[1].income), backgroundColor: 'rgba(29,158,117,.85)',
-          borderColor: '#1D9E75', borderWidth: 1, borderRadius: 4, borderSkipped: false, barPercentage: .5, categoryPercentage: .7
+          label: 'Income', data: g.map(x => x[1].income), backgroundColor: sys('pos-fill'),
+          borderColor: sys('pos-fill'), borderWidth: 1, borderRadius: 4, borderSkipped: false, barPercentage: .5, categoryPercentage: .7
         },
         {
-          label: 'Expenses', data: g.map(x => x[1].expense), backgroundColor: 'rgba(216,90,48,.85)',
-          borderColor: '#D85A30', borderWidth: 1, borderRadius: 4, borderSkipped: false, barPercentage: .5, categoryPercentage: .7
+          label: 'Expenses', data: g.map(x => x[1].expense), backgroundColor: sys('neg-fill'),
+          borderColor: sys('neg-fill'), borderWidth: 1, borderRadius: 4, borderSkipped: false, barPercentage: .5, categoryPercentage: .7
         },
       ]
     },
@@ -381,7 +377,7 @@ function buildNetChart() {
   const g = getSubPeriods();
   const nets = g.map(x => x[1].income - x[1].expense);
   // colour each point: green if positive, red if negative
-  const pointColors = nets.map(n => n >= 0 ? '#1D9E75' : '#D85A30');
+  const pointColors = nets.map(n => n >= 0 ? sys('pos-fill') : sys('neg-fill'));
   const gradientFill = true; // use segment colouring
   if (netChart) netChart.destroy();
   netChart = new Chart(document.getElementById('netChart'), {
@@ -389,24 +385,24 @@ function buildNetChart() {
     data: {
       labels: g.map(x => subLabel(x[0])), datasets: [{
         label: 'Net', data: nets,
-        borderColor: '#378ADD',
+        borderColor: sys('accent'),
         backgroundColor: (ctx) => {
           const chart = ctx.chart; const { ctx: c, chartArea } = chart;
-          if (!chartArea) return 'rgba(55,138,221,.08)';
+          if (!chartArea) return sys('accent', .08);
           const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-          gradient.addColorStop(0, 'rgba(55,138,221,.18)');
-          gradient.addColorStop(1, 'rgba(55,138,221,.01)');
+          gradient.addColorStop(0, sys('accent', .2));
+          gradient.addColorStop(1, sys('accent', 0));
           return gradient;
         },
         fill: true, tension: .35,
         pointRadius: 5, pointHoverRadius: 7,
         pointBackgroundColor: pointColors,
-        pointBorderColor: '#fff', pointBorderWidth: 2,
+        pointBorderColor: sys('surface'), pointBorderWidth: 2,
         borderWidth: 2.5,
         segment: {
           borderColor: ctx => {
             const v = nets[ctx.p1DataIndex];
-            return v >= 0 ? '#1D9E75' : '#D85A30';
+            return v >= 0 ? sys('pos-fill') : sys('neg-fill');
           }
         }
       }]
@@ -470,9 +466,9 @@ function buildBreakdown() {
     const isAct = periodMode !== 'all' && k === activePeriod;
     return `<tr style="${isAct ? 'background:var(--period-active-bg);' : ''}">
   <td><span class="period-badge${isAct ? ' active-period' : ''}" data-key="${k}">${mLabel(k)}</span></td>
-  <td style="text-align:right;color:#1D9E75">${fmt(g.income)}</td>
-  <td style="text-align:right;color:#D85A30">${fmt(g.expense)}</td>
-  <td style="text-align:right;font-weight:600;color:${net >= 0 ? '#1D9E75' : '#D85A30'}">${net < 0 ? '-' : ''}${fmt(net)}</td>
+  <td style="text-align:right;color:var(--pos)">${fmt(g.income)}</td>
+  <td style="text-align:right;color:var(--label)">${fmt(g.expense)}</td>
+  <td style="text-align:right;font-weight:600;color:${net >= 0 ? 'var(--pos)' : 'var(--neg)'}">${net < 0 ? '-' : ''}${fmt(net)}</td>
 </tr>`;
   }).join('');
   document.querySelectorAll('.period-badge[data-key]').forEach(b => b.onclick = () => {
@@ -516,8 +512,8 @@ function buildPeriodTxCard() {
   const pg = document.getElementById('dashTxPagination');
   if (pages <= 1) { pg.innerHTML = ''; return; }
   pg.innerHTML = `<span>${(dashTxPage - 1) * PER_PAGE + 1}–${Math.min(dashTxPage * PER_PAGE, total)} of ${total}</span>
-<button class="pg-btn"${dashTxPage <= 1 ? ' disabled' : ''} id="dPgP">‹</button>
-<button class="pg-btn"${dashTxPage >= pages ? ' disabled' : ''} id="dPgN">›</button>`;
+<button class="pg-btn"${dashTxPage <= 1 ? ' disabled' : ''} id="dPgP" aria-label="Previous page">${icon('chevron-left', { size: 15 })}</button>
+<button class="pg-btn"${dashTxPage >= pages ? ' disabled' : ''} id="dPgN" aria-label="Next page">${icon('chevron-right', { size: 15 })}</button>`;
   document.getElementById('dPgP').onclick = () => { dashTxPage--; buildPeriodTxCard(); };
   document.getElementById('dPgN').onclick = () => { dashTxPage++; buildPeriodTxCard(); };
 }

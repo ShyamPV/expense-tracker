@@ -42,6 +42,13 @@ function repairRules() {
   });
   return { added, removed };
 }
+// Move category/account colours from the old palette to the Apple system colours. Returns true if anything changed.
+function modernizeColors() {
+  let changed = false;
+  const swap = o => { const n = LEGACY_COLOR_MAP[String(o.color || '').toUpperCase()]; if (n && n !== o.color) { o.color = n; changed = true; } };
+  categories.forEach(swap); ACCOUNTS.forEach(swap);
+  return changed;
+}
 function hasCategoryNamed(name) { return categories.some(c => c.name === name || (c.subs || []).includes(name)); }
 
 // ═══════════════════════════════════════════════════════

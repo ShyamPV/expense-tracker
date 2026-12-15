@@ -1,0 +1,117 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Kitchen Wall Planner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;background:#F4F4F0;color:#1B1D1F;font-size:14px}
+:root{--teal:#0E5A57;--blue:#1F5FD1;--red:#D7322C;--green:#1E8A4C;--yellow:#F2C230;--orange:#E07A1F;--purple:#6A44C2;--ink:#1B1D1F;--r2:#E4E4DE;--r3:#C9C9C2;--r5:#6E6E68}
+.top{display:flex;align-items:center;gap:18px;padding:16px 32px 0}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em}
+.brand i{display:inline-block;width:14px;height:14px;background:var(--teal);margin-right:8px;vertical-align:-1px}
+.tabs{display:flex;gap:4px;margin-left:28px;align-self:flex-end}
+.tab{padding:10px 16px 9px;font-weight:600;font-size:13px;background:#fff;border:1px solid var(--r2);border-bottom:0;border-top:4px solid var(--c)}
+.tab.on{background:var(--teal);color:#fff;border-color:var(--teal);padding-bottom:13px}
+.right{margin-left:auto;display:flex;gap:8px}
+.btn{padding:8px 14px;border:1px solid var(--r3);background:#fff;font-weight:600;font-size:13px}
+.btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.band{background:var(--teal);color:#fff;padding:18px 32px;display:flex;align-items:center;gap:22px}
+.band h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.arrow{width:32px;height:32px;border:1px solid rgba(255,255,255,.4);display:grid;place-items:center}
+.chips{display:flex;gap:6px;margin-left:12px}
+.chip{padding:5px 11px;border:1px solid rgba(255,255,255,.5);font-size:12px;font-weight:600}
+.chip.on{background:#fff;color:var(--teal)}
+.kpis{margin-left:auto;display:flex;gap:36px}
+.kpi small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
+.kpi b{font-size:24px;font-variant-numeric:tabular-nums}
+.main{display:grid;grid-template-columns:1fr 380px;gap:20px;padding:20px 32px}
+.cal{background:#fff;border:1px solid var(--r2)}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:2px solid var(--ink)}
+.dow span{padding:8px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:108px}
+.d{border-right:1px solid var(--r2);border-bottom:1px solid var(--r2);padding:7px 9px;position:relative}
+.d .n{font-size:12px;font-weight:700;color:var(--r5)}
+.d .amt{position:absolute;right:9px;top:7px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.d.out{background:#FAFAF7}.d.out .n{color:var(--r3)}
+.d.today{outline:3px solid var(--ink);outline-offset:-3px}
+.marks{display:flex;gap:3px;margin-top:30px;height:8px}
+.marks i{display:block;height:8px;background:var(--c)}
+.bill{position:absolute;left:8px;right:8px;bottom:8px;font-size:11px;font-weight:700;padding:3px 6px;background:var(--yellow);border-left:4px solid var(--c)}
+.bill.due{background:#fff;border:1px dashed var(--r5);border-left:4px solid var(--c)}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--r2);padding:16px 18px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between}
+.card h2 a{color:var(--blue);text-transform:none;letter-spacing:0;font-weight:600}
+.row{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;margin-bottom:10px;font-size:13px}
+.row i{width:12px;height:12px;background:var(--c)}
+.bar{grid-column:2/4;height:6px;background:var(--r2);margin-top:-6px}
+.bar b{display:block;height:6px;background:var(--c)}
+.new{border-left:4px solid var(--yellow);background:#FFFBE6;padding:10px 12px;font-size:13px;margin-bottom:8px}
+.new b{font-weight:700}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+</style></head><body>
+<div class="top">
+  <div class="brand"><i></i>Budget Tracker</div>
+  <nav class="tabs">
+    <span class="tab on" style="--c:var(--teal)">Month</span>
+    <span class="tab" style="--c:var(--blue)">Transactions</span>
+    <span class="tab" style="--c:var(--green)">Budgets</span>
+    <span class="tab" style="--c:var(--purple)">Insights</span>
+    <span class="tab" style="--c:var(--orange)">Bills</span>
+    <span class="tab" style="--c:var(--red)">Categories</span>
+    <span class="tab" style="--c:var(--r5)">Import</span>
+  </nav>
+  <div class="right"><span class="btn">Settings</span><span class="btn p">+ Import statement</span></div>
+</div>
+<div class="band">
+  <span class="arrow">‹</span><h1>November 2026</h1><span class="arrow">›</span>
+  <div class="chips"><span class="chip on">Cheque</span><span class="chip on">Joint</span><span class="chip">Savings</span></div>
+  <div class="kpis">
+    <div class="kpi"><small>Money in</small><b>$6,840</b></div>
+    <div class="kpi"><small>Spent</small><b>$4,212</b></div>
+    <div class="kpi"><small>Left</small><b>$2,628</b></div>
+  </div>
+</div>
+<div class="main">
+  <div class="cal">
+    <div class="dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    <div class="grid">
+      <div class="d out"><span class="n">27</span></div><div class="d out"><span class="n">28</span></div><div class="d out"><span class="n">29</span></div><div class="d out"><span class="n">30</span></div><div class="d out"><span class="n">31</span></div>
+      <div class="d"><span class="n">1</span><span class="amt">$212</span><div class="marks"><i style="--c:var(--green);width:60px"></i><i style="--c:var(--orange);width:22px"></i></div></div>
+      <div class="d"><span class="n">2</span><span class="amt">$48</span><div class="marks"><i style="--c:var(--red);width:18px"></i></div></div>
+      <div class="d"><span class="n">3</span><span class="amt">$95</span><div class="marks"><i style="--c:var(--purple);width:30px"></i></div><span class="bill" style="--c:var(--purple)">Insurance $95</span></div>
+      <div class="d"><span class="n">4</span><span class="amt">$185</span><div class="marks"><i style="--c:var(--green);width:56px"></i></div></div>
+      <div class="d"><span class="n">5</span><span class="amt">$82</span><div class="marks"><i style="--c:var(--orange);width:26px"></i></div></div>
+      <div class="d"><span class="n">6</span></div>
+      <div class="d"><span class="n">7</span><span class="amt">$55</span><div class="marks"><i style="--c:var(--blue);width:18px"></i></div><span class="bill" style="--c:var(--blue)">Adobe $55</span></div>
+      <div class="d"><span class="n">8</span><span class="amt">$60</span><div class="marks"><i style="--c:var(--blue);width:20px"></i></div></div>
+      <div class="d"><span class="n">9</span><span class="amt">$310</span><div class="marks"><i style="--c:var(--green);width:70px"></i><i style="--c:var(--red);width:30px"></i></div></div>
+      <div class="d"><span class="n">10</span><span class="amt">$900</span><div class="marks"><i style="--c:var(--ink);width:110px"></i></div><span class="bill" style="--c:var(--ink)">PMT TO FC · Lawyer</span></div>
+      <div class="d"><span class="n">11</span><span class="amt">$155</span><div class="marks"><i style="--c:var(--blue);width:44px"></i></div><span class="bill" style="--c:var(--blue)">Power $155</span></div>
+      <div class="d"><span class="n">12</span><span class="amt">$36</span><div class="marks"><i style="--c:var(--red);width:14px"></i></div></div>
+      <div class="d"><span class="n">13</span><span class="amt">$420</span><div class="marks"><i style="--c:var(--green);width:80px"></i><i style="--c:var(--orange);width:40px"></i></div></div>
+      <div class="d"><span class="n">14</span><span class="amt">$64</span><div class="marks"><i style="--c:var(--red);width:22px"></i></div></div>
+      <div class="d today"><span class="n">15</span><span class="amt">$18</span><div class="marks"><i style="--c:var(--red);width:8px"></i></div></div>
+      <div class="d"><span class="n">16</span></div>
+      <div class="d"><span class="n">17</span></div><div class="d"><span class="n">18</span><span class="bill due" style="--c:var(--green)">Rent $650 · due</span></div>
+      <div class="d"><span class="n">19</span></div><div class="d"><span class="n">20</span></div>
+      <div class="d"><span class="n">21</span></div><div class="d"><span class="n">22</span></div>
+      <div class="d"><span class="n">23</span></div><div class="d"><span class="n">24</span></div><div class="d"><span class="n">25</span><span class="bill due" style="--c:var(--teal)">Salary +$4,500</span></div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card"><h2>New since you last looked <a>Review</a></h2>
+      <div class="new"><b>42 transactions</b> imported from Cheque · 3 need a category</div>
+      <div class="new"><b>PMT TO FC 38-9012</b> moved to Lawyer by your rule</div>
+    </div>
+    <div class="card"><h2>Budgets this month <a>Edit</a></h2>
+      <div class="row"><i style="--c:var(--green)"></i><span>Groceries</span><span class="num">$812 / $900</span><div class="bar"><b style="--c:var(--green);width:90%"></b></div></div>
+      <div class="row"><i style="--c:var(--orange)"></i><span>Transport</span><span class="num">$214 / $300</span><div class="bar"><b style="--c:var(--orange);width:71%"></b></div></div>
+      <div class="row"><i style="--c:var(--red)"></i><span>Dining out</span><span class="num" style="color:var(--red)">$268 / $200</span><div class="bar"><b style="--c:var(--red);width:100%"></b></div></div>
+      <div class="row"><i style="--c:var(--blue)"></i><span>Utilities</span><span class="num">$215 / $400</span><div class="bar"><b style="--c:var(--blue);width:54%"></b></div></div>
+    </div>
+    <div class="card"><h2>Bills still to come <a>All bills</a></h2>
+      <div class="row"><i style="--c:var(--green)"></i><span>Rent · 18 Nov</span><span class="num">$650</span></div>
+      <div class="row"><i style="--c:var(--purple)"></i><span>Car insurance · 28 Nov</span><span class="num">$120</span></div>
+    </div>
+  </div>
+</div>
+</body></html>

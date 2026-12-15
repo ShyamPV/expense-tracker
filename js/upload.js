@@ -8,16 +8,14 @@ function renderUploadSlots() {
   grid.innerHTML = ACCOUNTS.map(a => {
     const txCount = (accountData[a.id] || []).length;
     const loaded = txCount > 0;
-    return `<div class="upload-slot${loaded ? ' loaded' : ''}" id="slot-${esc(a.id)}" data-acct="${esc(a.id)}" style="border-top:3px solid ${a.color};" tabindex="0" role="button" aria-label="Import a file into ${esc(a.label)}">
+    return `<div class="upload-slot${loaded ? ' loaded' : ''}" id="slot-${esc(a.id)}" data-acct="${esc(a.id)}" style="--acct:${esc(a.color)}" tabindex="0" role="button" aria-label="Import a file into ${esc(a.label)}">
   <button class="slot-edit" data-acct="${esc(a.id)}" title="Edit account" aria-label="Edit account">${icon('pencil', { size: 14 })}</button>
-  <div class="${loaded ? 'slot-loaded-icon' : 'slot-icon'}">
-    ${icon(loaded ? 'circle-check' : 'upload', { size: 22, color: loaded ? '#1D9E75' : a.color })}
-  </div>
-  <div class="slot-name" style="color:${a.color}">${esc(a.label)}</div>
+  <span class="slot-badge" aria-hidden="true">${icon(loaded ? 'circle-check' : 'import', { size: 20, stroke: 2 })}</span>
+  <div class="slot-name">${esc(a.label)}</div>
   <div class="slot-desc">${esc(a.desc || '')}</div>
   ${loaded
-        ? `<div class="slot-file">✓ ${txCount} transaction${txCount !== 1 ? 's' : ''}</div>
-       <button class="slot-clear" data-acct="${esc(a.id)}" title="Clear transactions">✕ Clear</button>`
+        ? `<div class="slot-file">${txCount} transaction${txCount !== 1 ? 's' : ''}</div>
+       <button class="slot-clear" data-acct="${esc(a.id)}" title="Clear transactions">Clear</button>`
         : `<div class="slot-hint">Click or drop a CSV or Excel file</div>`}
 </div>`;
   }).join('');
@@ -53,7 +51,7 @@ function acctLabel(id) { return acctOf(id)?.label || id; }
 function acctColor(id) { return acctOf(id)?.color || '#aaa'; }
 
 // ── Account add/edit modal ───────────────────────────────────────────────────
-const ACCT_COLORS = ['#378ADD', '#1D9E75', '#BA7517', '#D85A30', '#533AB7', '#D4537E', '#639922', '#5E6AD2', '#E24B4A', '#888'];
+const ACCT_COLORS = ['#007AFF', '#34C759', '#FF9500', '#FF3B30', '#5856D6', '#FF2D55', '#00C7BE', '#AF52DE', '#30B0C7', '#8E8E93'];
 
 function showAcctModal(editId) {
   const existing = editId ? acctOf(editId) : null;
@@ -281,7 +279,7 @@ function isXfer(text) {
 
 function renderXferTags() {
   const wrap = document.getElementById('xferTagsWrap');
-  wrap.innerHTML = xferKeywords.map((k, i) => `<span class="kw-tag">${esc(k)}<button data-i="${i}" aria-label="Remove ${esc(k)}">×</button></span>`).join('');
+  wrap.innerHTML = xferKeywords.map((k, i) => `<span class="kw-tag">${esc(k)}<button data-i="${i}" aria-label="Remove ${esc(k)}">${icon('x', { size: 13 })}</button></span>`).join('');
   wrap.querySelectorAll('button').forEach(btn => btn.onclick = () => {
     xferKeywords.splice(+btn.dataset.i, 1); saveState(); renderXferTags(); rebuildAllTx(); renderUploadSlots();
   });
@@ -316,7 +314,7 @@ const SAMPLES = {
 2024-03-26,Transfer to Savings,Auto transfer,-4000`,
   joint: `Date,Payee,Memo,Amount
 2024-01-28,Countdown,Weekly groceries,-185
-2024-01-29,Watercare,Water bill,-65
+2024-02-08,Watercare,Water bill,-65
 2024-02-01,Genesis Energy,Power bill,-140
 2024-02-04,Countdown,Weekly groceries,-195
 2024-02-11,Countdown,Weekly groceries,-172
@@ -325,7 +323,7 @@ const SAMPLES = {
 2024-02-25,Countdown,Weekly groceries,-190
 2024-03-04,Countdown,Weekly groceries,-185
 2024-03-08,Watercare,Water bill,-60
-2024-03-11,Genesis Energy,Power bill,-155
+2024-03-01,Genesis Energy,Power bill,-155
 2024-03-18,Countdown,Weekly groceries,-178`,
   savings: `Date,Payee,Memo,Amount
 2024-01-27,Transfer from Cheque,Auto transfer,4000
@@ -340,12 +338,26 @@ const SAMPLES = {
 2024-03-31,Interest,Savings interest,28`
 };
 
+// Categories for the sample payees, so the sample overview shows a real breakdown.
+// Only applied to sample rows just added, and only when that category still exists. No rules are created.
+const SAMPLE_CATS = {
+  'Employer Ltd': 'Salary', 'Interest': 'Interest', 'BP Fuel': 'Fuel', 'Z Energy': 'Fuel', 'Netflix': 'Streaming',
+  'Spotify': 'Streaming', 'AA Insurance': 'Car Insurance', 'AMI Insurance': 'Home Insurance', 'Adobe': 'Software',
+  'Countdown': 'Groceries', 'Watercare': 'Water', 'Genesis Energy': 'Power', 'Vector': 'Gas',
+};
+
 document.getElementById('loadSampleBtn').onclick = () => {
   let added = 0;
+  const before = new Set(Object.keys(savedTxMap));
+  const known = new Set(categories.flatMap(c => [c.name, ...(c.subs || [])]));
   Object.entries(SAMPLES).forEach(([acct, csv]) => {
     if (!acctOf(acct)) { ACCOUNTS.push(structuredClone(DEFAULT_ACCOUNTS.find(a => a.id === acct))); dashAcctFilter.add(acct); txAcctFilter.add(acct); }
     const { headers, records } = rowsToRecords(csv.trim().split(/\r?\n/).map(l => l.split(',')));
     added += importItems(acct, mapImportRows(records, guessMapping(headers)).items).added;
+  });
+  Object.entries(savedTxMap).forEach(([fp, t]) => {
+    const cat = SAMPLE_CATS[t.payee];
+    if (!before.has(fp) && !t.category && cat && known.has(cat)) t.category = cat;
   });
   saveState(); rebuildAllTx(); renderUploadSlots(); renderDashAcctChips(); renderTxAcctChips(); updateSavedTxInfo();
   toast(added ? `Loaded ${added} sample transactions.` : 'Sample data is already loaded.');

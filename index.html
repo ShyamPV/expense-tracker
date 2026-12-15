@@ -1,238 +1,256 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-NZ">
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F2F2F7">
+  <meta name="color-scheme" content="light dark">
   <title>Budget Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23007AFF'/%3E%3Crect x='7' y='9' width='18' height='16' rx='3.5' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M7 14h18M12 6v5M20 6v5' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/styles.css">
   <script src="vendor/chart.umd.js"></script>
   <script src="vendor/xlsx.full.min.js"></script>
 </head>
 
-<body>
+<body data-page="upload">
+  <div class="ambient" aria-hidden="true"></div>
   <div class="container">
-    <div id="appHeader"
-      style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.25rem;gap:1rem;flex-wrap:wrap;">
-      <div>
-        <h1>💰 Budget Tracker</h1>
-        <p class="subtitle">Multi-account personal budget tracker</p>
+
+    <!-- ══ APP BAR (glass) ══ -->
+    <header class="appbar" id="appHeader">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8 14h3M8 17h6"/></svg></span>
+        <span class="brand-name">Budget Tracker</span>
       </div>
-      <button id="darkModeToggle" title="Toggle dark mode"
-        style="padding:7px 12px;border-radius:8px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);font-family:inherit;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;margin-top:.25rem;white-space:nowrap;transition:background .15s;">
-        <span id="darkModeIcon">🌙</span>
-        <span id="darkModeLabel">Dark mode</span>
-      </button>
-    </div>
 
-    <div class="nav">
-      <button class="nav-btn active" data-page="upload">Upload</button>
-      <button class="nav-btn" data-page="dashboard">Dashboard</button>
-      <button class="nav-btn" data-page="insights">Insights</button>
-      <button class="nav-btn" data-page="budgets">Budgets</button>
-      <button class="nav-btn" data-page="recurring">Recurring</button>
-      <button class="nav-btn" data-page="transactions">Transactions</button>
-      <button class="nav-btn" data-page="categories">Categories</button>
-      <button class="nav-btn" data-page="settings">Settings</button>
-    </div>
+      <nav class="nav" aria-label="Pages">
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <button class="nav-btn active" data-page="upload"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg><span>Import</span></button>
+        <button class="nav-btn" data-page="dashboard"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Overview</span></button>
+        <button class="nav-btn" data-page="transactions"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span>Transactions</span></button>
+        <button class="nav-btn" data-page="budgets"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 2.6A9 9 0 0 1 21.4 9H15z"/></svg><span>Budgets</span></button>
+        <button class="nav-btn" data-page="insights"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20.5h18"/><path d="M5 15.5l4.5-5 4 3.5 5.5-8"/></svg><span>Insights</span></button>
+        <button class="nav-btn" data-page="recurring"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg><span>Recurring</span></button>
+        <button class="nav-btn" data-page="categories"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Categories</span></button>
+        <button class="nav-btn nav-settings" data-page="settings"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"/><circle cx="16" cy="6" r="2.5"/><circle cx="10" cy="12" r="2.5"/><circle cx="18" cy="18" r="2.5"/></svg><span>Settings</span></button>
+      </nav>
 
-    <!-- ══ UPLOAD ══ -->
+      <div class="appbar-actions">
+        <button class="icon-btn" id="darkModeToggle" title="Switch to dark mode" aria-label="Switch to dark mode"><span id="darkModeIcon" aria-hidden="true"></span><span id="darkModeLabel" class="sr-only">Switch to dark mode</span></button>
+        <button class="icon-btn phone-only" id="appSettingsBtn" title="Settings" aria-label="Settings"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"/><circle cx="16" cy="6" r="2.5"/><circle cx="10" cy="12" r="2.5"/><circle cx="18" cy="18" r="2.5"/></svg></button>
+        <button class="btn btn-primary btn-pill" id="appImportBtn"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg><span>Import</span></button>
+      </div>
+    </header>
+
+    <!-- ══ IMPORT ══ -->
     <div id="page-upload" class="page active">
-      <div class="card half">
+      <header class="page-head">
+        <h1>Import statements</h1>
+        <p>Download CSV or Excel exports from your bank's website and drop each one on its account. Everything stays in this browser.</p>
+      </header>
+      <section class="card half">
         <div class="card-title-row">
-          <span class="card-title">Accounts</span>
-          <button class="btn btn-primary btn-sm" id="addAcctBtn">+ Add account</button>
+          <h2 class="card-title">Accounts</h2>
+          <button class="btn btn-sm" id="addAcctBtn">Add account</button>
         </div>
         <div class="upload-grid" id="uploadGrid"></div>
-        <div
-          style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:.5rem;">
-          <span style="font-size:12px;color:var(--text3);"><a style="color:var(--period-active-fg);cursor:pointer;text-decoration:underline"
-              id="loadSampleBtn">Load sample data</a></span>
-          <button class="btn btn-primary" id="goToDash">View dashboard →</button>
+        <div class="card-foot">
+          <button type="button" class="link-btn" id="loadSampleBtn">Try it with sample data</button>
+          <button class="btn btn-primary" id="goToDash">See your overview</button>
         </div>
-      </div>
-      <div class="card half">
-        <div class="card-title">Transfer keywords</div>
-        <p style="font-size:13px;color:var(--text2);margin-bottom:.75rem;">Transactions whose payee/memo contains these keywords
-          are flagged as transfers and excluded from totals.</p>
-        <div id="xferTagsWrap" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.75rem;"></div>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="xferInput" placeholder="e.g. Transfer to savings"
-            style="font-size:13px;padding:7px 10px;font-family:inherit;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);outline:none;flex:1;color:var(--text);">
-          <button class="btn btn-primary btn-sm" id="xferAddBtn">Add</button>
+      </section>
+      <section class="card half">
+        <h2 class="card-title">Transfer keywords</h2>
+        <p class="card-note">Money moving between your own accounts isn't spending. Transactions whose description contains one of these words are treated as transfers and left out of totals.</p>
+        <div id="xferTagsWrap" class="tag-wrap"></div>
+        <div class="input-row">
+          <input type="text" id="xferInput" class="input" placeholder="e.g. Transfer to savings" aria-label="New transfer keyword">
+          <button class="btn btn-sm" id="xferAddBtn">Add</button>
         </div>
-      </div>
+      </section>
     </div>
 
-    <!-- ══ DASHBOARD ══ -->
+    <!-- ══ OVERVIEW ══ -->
     <div id="page-dashboard" class="page">
-
-      <!-- Filter card — always visible -->
-      <div class="card" style="margin-bottom:1rem;" id="dashFilterSection">
-        <div class="card-title" style="margin-bottom:.75rem;">Filters</div>
-
-        <!-- Period mode + nav -->
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:.85rem;">
-          <div class="period-tabs">
-            <button class="period-tab active" data-period="month">Month</button>
-            <button class="period-tab" data-period="week">Week</button>
-            <button class="period-tab" data-period="year">Year</button>
-            <button class="period-tab" data-period="all">All time</button>
+      <section class="toolbar" id="dashFilterSection" aria-label="Period and filters">
+        <div class="toolbar-main">
+          <div id="periodNav" class="period-stepper">
+            <button id="periodPrev" class="icon-btn" aria-label="Previous period"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <h1 class="period-label" id="periodLabel" aria-live="polite"></h1>
+            <button id="periodNext" class="icon-btn" aria-label="Next period"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
           </div>
-          <div id="periodNav" style="display:flex;align-items:center;gap:4px;">
-            <button id="periodPrev"
-              style="border:1px solid var(--border2);background:var(--bg2);padding:5px 9px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text);font-family:inherit;">&#8249;</button>
-            <span class="period-label" id="periodLabel"></span>
-            <button id="periodNext"
-              style="border:1px solid var(--border2);background:var(--bg2);padding:5px 9px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text);font-family:inherit;">&#8250;</button>
-          </div>
-          <select id="periodJump" class="period-select"></select>
-        </div>
-
-        <!-- Account filter -->
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:.65rem;">
-          <span style="font-size:12px;color:var(--text3);white-space:nowrap;min-width:60px;">Account:</span>
-          <div id="dashAcctChips" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
-        </div>
-
-        <!-- Category filter — two rows: available + selected -->
-        <div style="display:flex;gap:6px;align-items:flex-start;">
-          <span
-            style="font-size:12px;color:var(--text3);white-space:nowrap;min-width:60px;flex-shrink:0;padding-top:5px;">Category:</span>
-          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
-            <div
-              style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;">
-              <span
-                style="font-size:10px;color:var(--text4);font-weight:600;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;flex-shrink:0;">Available</span>
-              <div id="dashCatAvailable"
-                style="display:flex;gap:5px;flex-wrap:nowrap;align-items:center;min-height:26px;"></div>
+          <div class="toolbar-controls">
+            <div class="period-tabs segmented" role="group" aria-label="Period length">
+              <button class="period-tab active" data-period="month" aria-pressed="true">Month</button>
+              <button class="period-tab" data-period="week" aria-pressed="false">Week</button>
+              <button class="period-tab" data-period="year" aria-pressed="false">Year</button>
+              <button class="period-tab" data-period="all" aria-pressed="false">All time</button>
             </div>
-            <div
-              style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;">
-              <span
-                style="font-size:10px;color:var(--text4);font-weight:600;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;flex-shrink:0;">Selected</span>
-              <div id="dashCatSelected"
-                style="display:flex;gap:5px;flex-wrap:nowrap;align-items:center;min-height:26px;"></div>
-            </div>
-            <!-- hidden container kept for JS compatibility -->
-            <div id="dashCatChips" style="display:none;"></div>
+            <select id="periodJump" class="period-select" aria-label="Jump to period"></select>
           </div>
         </div>
-      </div>
+        <div class="toolbar-filters">
+          <div class="filter-group">
+            <span class="filter-label">Accounts</span>
+            <div id="dashAcctChips" class="chip-strip"></div>
+          </div>
+          <div class="filter-group grow">
+            <span class="filter-label">Categories</span>
+            <div class="chip-strip scroll">
+              <div id="dashCatSelected" class="chip-run"></div>
+              <div id="dashCatAvailable" class="chip-run"></div>
+            </div>
+            <div id="dashCatChips" hidden></div>
+          </div>
+        </div>
+      </section>
 
-      <div class="metrics" id="metrics"></div>
+      <section class="month-view" id="monthView">
+        <div class="card cal-card">
+          <div class="card-title-row">
+            <h2 class="card-title">Spending by day</h2>
+            <span class="card-meta" id="calLegend"></span>
+          </div>
+          <div id="calGrid" class="cal-grid"></div>
+          <div id="calDay" class="cal-day" hidden></div>
+        </div>
+        <div class="month-side">
+          <section class="card side-card" id="sideNewCard" hidden>
+            <h2 class="card-title" id="sideNewTitle">New since your last visit</h2>
+            <div id="sideNew"></div>
+          </section>
+          <section class="card side-card">
+            <h2 class="card-title" id="sideSummaryTitle">This month</h2>
+            <div class="metrics summary" id="metrics"></div>
+          </section>
+          <section class="card side-card">
+            <div class="card-title-row">
+              <h2 class="card-title">Budgets</h2>
+              <button type="button" class="link-btn" data-go="budgets">Edit</button>
+            </div>
+            <div id="sideBudgets"></div>
+          </section>
+          <section class="card side-card">
+            <div class="card-title-row">
+              <h2 class="card-title">Bills to come</h2>
+              <button type="button" class="link-btn" data-go="recurring">All recurring</button>
+            </div>
+            <div id="sideBills"></div>
+          </section>
+        </div>
+      </section>
 
-      <div class="charts-row">
-        <div class="card">
-          <div class="card-title">Spending by category</div>
-          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+      <section class="card charts-empty" id="dashChartsEmpty" hidden>
+        <p id="dashChartsEmptyText"></p>
+      </section>
+      <div class="charts-row dash-charts">
+        <section class="card">
+          <h2 class="card-title">Spending by category</h2>
+          <div class="chart-wrap"><canvas id="pieChart" aria-label="Spending by category chart" role="img"></canvas></div>
           <div class="legend" id="pieLegend"></div>
-        </div>
-        <div class="card">
-          <div class="card-title" id="barTitle">Income vs expenses</div>
-          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </section>
+        <section class="card">
+          <h2 class="card-title" id="barTitle">Income vs expenses</h2>
+          <div class="chart-wrap"><canvas id="barChart" aria-label="Income versus expenses chart" role="img"></canvas></div>
           <div class="legend">
-            <span class="legend-item"><span class="legend-dot" style="background:#1D9E75"></span>Income</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#D85A30"></span>Expenses</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--pos-fill)"></span>Income</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--neg-fill)"></span>Expenses</span>
           </div>
-        </div>
+        </section>
       </div>
-      <div class="charts-row">
-        <div class="card">
-          <div class="card-title">Top expense categories</div>
+      <div class="charts-row dash-charts">
+        <section class="card">
+          <h2 class="card-title">Top expense categories</h2>
           <div class="cat-list" id="catList"></div>
-        </div>
-        <div class="card">
-          <div class="card-title" id="netTitle">Net balance</div>
-          <div class="chart-wrap"><canvas id="netChart"></canvas></div>
-        </div>
+        </section>
+        <section class="card">
+          <h2 class="card-title" id="netTitle">Net balance</h2>
+          <div class="chart-wrap"><canvas id="netChart" aria-label="Net balance chart" role="img"></canvas></div>
+        </section>
       </div>
-
-      <!-- Main categories pie -->
-      <div class="charts-row">
-        <div class="card">
-          <div class="card-title-row">
-            <span class="card-title">Spending by main category</span>
-            <span style="font-size:12px;color:var(--text3);">Subcategories rolled up</span>
+      <div class="charts-row dash-charts">
+        <section class="card">
+          <h2 class="card-title">Main category breakdown</h2>
+          <div id="mainCatBars" class="stack-list"></div>
+        </section>
+        <section class="card">
+          <h2 class="card-title" id="breakdownTitle">Period breakdown</h2>
+          <div class="table-scroll">
+            <table class="breakdown-table">
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th class="num">Income</th>
+                  <th class="num">Expenses</th>
+                  <th class="num">Net</th>
+                </tr>
+              </thead>
+              <tbody id="breakdownBody"></tbody>
+            </table>
           </div>
-          <div class="chart-wrap"><canvas id="mainCatPieChart"></canvas></div>
+        </section>
+        <section class="card" hidden>
+          <div class="card-title-row">
+            <h2 class="card-title">Spending by main category</h2>
+            <span class="card-meta">Subcategories rolled up</span>
+          </div>
+          <div class="chart-wrap"><canvas id="mainCatPieChart" aria-label="Spending by main category chart" role="img"></canvas></div>
           <div class="legend" id="mainCatPieLegend"></div>
-        </div>
-        <div class="card">
-          <div class="card-title-row">
-            <span class="card-title">Main category breakdown</span>
-          </div>
-          <div id="mainCatBars" style="display:flex;flex-direction:column;gap:10px;margin-top:.25rem;"></div>
-        </div>
+        </section>
       </div>
 
-      <!-- Period breakdown -->
-      <div class="card half">
-        <div class="card-title" id="breakdownTitle">Period breakdown</div>
-        <div style="overflow-x:auto;">
-          <table class="breakdown-table">
-            <thead>
-              <tr>
-                <th>Period</th>
-                <th style="text-align:right">Income</th>
-                <th style="text-align:right">Expenses</th>
-                <th style="text-align:right">Net</th>
-              </tr>
-            </thead>
-            <tbody id="breakdownBody"></tbody>
-          </table>
-        </div>
-      </div>
 
-      <!-- Period transactions card -->
-      <div class="card half" id="periodTxCard">
+      <section class="card" id="periodTxCard">
         <div class="card-title-row">
-          <span class="card-title" id="periodTxTitle">Transactions this period</span>
-          <span id="periodTxCount" style="font-size:12px;color:var(--text3);"></span>
+          <h2 class="card-title" id="periodTxTitle">Transactions this period</h2>
+          <span id="periodTxCount" class="card-meta"></span>
         </div>
         <div class="filter-row">
-          <input type="text" id="dashTxSearch" placeholder="Search…">
-          <select id="dashTxTypeFilter">
+          <input type="search" id="dashTxSearch" class="input" placeholder="Search" aria-label="Search this period's transactions">
+          <select id="dashTxTypeFilter" class="input" aria-label="Type">
             <option value="">All types</option>
             <option value="income">Income</option>
             <option value="expense">Expense</option>
           </select>
         </div>
-        <table class="tx-table">
+        <table class="tx-table tx-compact">
           <thead>
             <tr>
               <th style="width:14%">Date</th>
-              <th style="width:8%">Acct</th>
-              <th style="width:30%">Payee / Memo</th>
+              <th style="width:10%">Acct</th>
+              <th style="width:30%">Payee / memo</th>
               <th style="width:18%">Category</th>
               <th style="width:11%">Type</th>
-              <th style="width:19%;text-align:right">Amount</th>
+              <th style="width:17%" class="num">Amount</th>
             </tr>
           </thead>
           <tbody id="dashTxBody"></tbody>
         </table>
         <div class="pagination" id="dashTxPagination"></div>
-      </div>
+      </section>
     </div>
 
     <!-- ══ TRANSACTIONS ══ -->
     <div id="page-transactions" class="page">
-      <div class="card">
-        <div class="card-title-row">
-          <span class="card-title">All transactions</span>
-          <span id="txTotalCount" style="font-size:12px;color:var(--text3);"></span>
-        </div>
-        <div class="chips-row" id="txAcctChips"></div>
-        <div class="tx-tabs">
-          <button class="tx-tab active" data-tab="all">All</button>
-          <button class="tx-tab" data-tab="income">Income</button>
-          <button class="tx-tab" data-tab="expense">Expenses</button>
-          <button class="tx-tab" data-tab="transfer">Transfers</button>
-          <button class="tx-tab" data-tab="unset">Unset category</button>
+      <header class="page-head">
+        <h1>Transactions</h1>
+        <p id="txTotalCount"></p>
+      </header>
+      <section class="card">
+        <div class="list-toolbar">
+          <div class="tx-tabs segmented" role="group" aria-label="Show">
+            <button class="tx-tab active" data-tab="all">All</button>
+            <button class="tx-tab" data-tab="income">Income</button>
+            <button class="tx-tab" data-tab="expense">Expenses</button>
+            <button class="tx-tab" data-tab="transfer">Transfers</button>
+            <button class="tx-tab" data-tab="unset">Needs a category</button>
+          </div>
+          <div class="chips-row" id="txAcctChips"></div>
         </div>
         <div class="filter-row">
-          <input type="text" id="txSearch" placeholder="Search payee / memo…">
-          <select id="txCatFilter">
+          <input type="search" id="txSearch" class="input" placeholder="Search payee or memo" aria-label="Search transactions">
+          <select id="txCatFilter" class="input" aria-label="Category">
             <option value="">All categories</option>
           </select>
         </div>
@@ -240,324 +258,286 @@
           <thead>
             <tr>
               <th style="width:12%">Date</th>
-              <th class="tx-col-acct" style="width:7%">Acct</th>
-              <th style="width:24%">Payee / Memo</th>
-              <th class="tx-col-type" style="width:11%">Type</th>
-              <th style="width:16%">Category</th>
-              <th style="width:12%;text-align:right">Amount</th>
-              <th style="width:5%"></th>
+              <th class="tx-col-acct" style="width:9%">Acct</th>
+              <th style="width:28%">Payee / memo</th>
+              <th class="tx-col-type" style="width:10%">Type</th>
+              <th style="width:20%">Category</th>
+              <th style="width:14%" class="num">Amount</th>
+              <th style="width:5%"><span class="sr-only">Delete</span></th>
             </tr>
           </thead>
           <tbody id="txBody"></tbody>
         </table>
         <div class="pagination" id="pagination"></div>
-      </div>
+      </section>
     </div>
 
     <!-- ══ CATEGORIES ══ -->
     <div id="page-categories" class="page">
-      <div class="card half">
-        <div class="card-title">Manage categories &amp; subcategories</div>
-        <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Each main category can have subcategories. Click a
-          category to expand it; click a subcategory to rename it.</p>
-        <div id="catTreeWrap" style="display:flex;flex-direction:column;gap:6px;margin-bottom:1rem;"></div>
-        <!-- Add main category -->
-        <div style="border-top:1px solid var(--border3);padding-top:1rem;margin-top:.5rem;">
-          <div
-            style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.65rem;">
-            Add main category</div>
+      <header class="page-head">
+        <h1>Categories &amp; rules</h1>
+        <p>Pick a category for any transaction and the app remembers it for that exact description.</p>
+      </header>
+      <section class="card half">
+        <h2 class="card-title">Categories</h2>
+        <p class="card-note">Select a category to see its subcategories; select a subcategory to rename it.</p>
+        <div id="catTreeWrap" class="cat-tree"></div>
+        <div class="card-section">
+          <h3 class="section-title">Add a category</h3>
           <div class="add-cat-row">
-            <input type="text" id="newCatName" placeholder="Category name…">
+            <input type="text" id="newCatName" class="input" placeholder="Category name" aria-label="New category name">
             <div class="color-pick" id="colorPick"></div>
-            <button class="btn btn-primary btn-sm" id="addCatBtn">Add</button>
+            <button class="btn btn-sm" id="addCatBtn">Add</button>
           </div>
         </div>
-      </div>
-      <div class="card half">
-        <div class="card-title">Auto-categorisation rules</div>
-        <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Keywords are matched against payee + memo. When several keywords
-          match, the longest — most specific — one wins. Picking a category for a transaction saves its full description
-          as a keyword, so only transactions with exactly the same description follow it. A keyword that only matches
-          once reference/card numbers are ignored is used only when every such match agrees on the category.
-          Categories you pick by hand are never overwritten by rules.</p>
+      </section>
+      <section class="card half">
+        <h2 class="card-title">Automatic rules</h2>
+        <p class="card-note">Keywords are matched against the payee and memo; the longest matching keyword wins. Picking a category saves the full description as a keyword, so only identical descriptions follow it. Categories you pick by hand are never overwritten.</p>
         <div class="rules-toolbar">
-          <input type="text" id="ruleKw" placeholder="Keywords (comma-separated)" style="flex:1;min-width:160px;">
-          <select id="ruleCat" style="min-width:140px;"></select>
+          <input type="text" id="ruleKw" class="input" placeholder="Keywords, comma-separated" aria-label="Rule keywords">
+          <select id="ruleCat" class="input" aria-label="Rule category"></select>
           <button class="btn btn-primary btn-sm" id="addRuleBtn">Add rule</button>
-          <button class="btn btn-sm" id="tidyRulesBtn" title="Remove duplicate keywords">Tidy rules</button>
+          <button class="btn btn-sm" id="tidyRulesBtn" title="Remove duplicate keywords">Tidy</button>
           <button class="btn btn-sm" id="reapplyRulesBtn" title="Fix rules to match your hand-picked categories, then re-categorise the rest">Re-apply rules</button>
         </div>
-        <table class="rules-table">
-          <thead>
-            <tr>
-              <th>Keywords</th>
-              <th>Category</th>
-              <th>Matched</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="rulesBody"></tbody>
-        </table>
-      </div>
+        <div class="table-scroll">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th>Keywords</th>
+                <th>Category</th>
+                <th>Matched</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="rulesBody"></tbody>
+          </table>
+        </div>
+      </section>
     </div>
 
     <!-- ══ INSIGHTS ══ -->
     <div id="page-insights" class="page">
+      <header class="page-head">
+        <h1>Insights</h1>
+        <p>How your months compare, and where spending is heading.</p>
+      </header>
+      <div class="metrics" id="insightsMetrics"></div>
 
-      <!-- Summary stats row -->
-      <div class="metrics" id="insightsMetrics" style="margin-bottom:1rem;"></div>
-
-      <!-- Savings rate -->
-      <div class="card half">
+      <section class="card half">
         <div class="card-title-row">
-          <span class="card-title">Monthly savings rate</span>
-          <span id="savingsRateBadge" style="font-size:18px;font-weight:700;"></span>
+          <h2 class="card-title">Savings rate</h2>
+          <span id="savingsRateBadge" class="badge-figure"></span>
         </div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">% of income saved each month. <span
-            style="color:#1D9E75;font-weight:500;">Green ≥20%</span> · <span
-            style="color:#BA7517;font-weight:500;">Amber 0–20%</span> · <span style="color:#D85A30;font-weight:500;">Red
-            = deficit</span></div>
-        <div class="chart-wrap" style="height:190px;"><canvas id="savingsRateChart"></canvas></div>
-      </div>
+        <p class="card-note">Share of income kept each month. <span class="key pos">20% or more</span> <span class="key warn">0–20%</span> <span class="key neg">Spent more than earned</span></p>
+        <div class="chart-wrap" style="height:200px;"><canvas id="savingsRateChart" aria-label="Savings rate chart" role="img"></canvas></div>
+      </section>
 
-      <!-- Spending trends by category -->
-      <div class="card half">
+      <section class="card half">
         <div class="card-title-row">
-          <span class="card-title">Spending trend</span>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <select id="trendCatSelect" class="period-select" style="min-width:160px;"></select>
-            <span id="trendAvgBadge" style="font-size:12px;color:var(--text3);white-space:nowrap;"></span>
+          <h2 class="card-title">Spending trend</h2>
+          <div class="card-controls">
+            <select id="trendCatSelect" class="period-select" aria-label="Category"></select>
+            <span id="trendAvgBadge" class="card-meta"></span>
           </div>
         </div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">Monthly spend for the selected category. Dashed
-          line = monthly average.</div>
-        <div class="chart-wrap" style="height:210px;"><canvas id="trendChart"></canvas></div>
-      </div>
+        <p class="card-note">Monthly spend for the selected category; the dashed line is the average.</p>
+        <div class="chart-wrap" style="height:210px;"><canvas id="trendChart" aria-label="Spending trend chart" role="img"></canvas></div>
+      </section>
 
-      <!-- Multi-category comparison -->
-      <div class="card half">
+      <section class="card half">
         <div class="card-title-row">
-          <span class="card-title">Category comparison</span>
-          <div style="font-size:12px;color:var(--text3);">Top expense categories over time</div>
+          <h2 class="card-title">Category comparison</h2>
+          <span class="card-meta">Top categories, month by month</span>
         </div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">Stacked view of your top categories month by month.
-        </div>
-        <div class="chart-wrap" style="height:230px;"><canvas id="stackedCatChart"></canvas></div>
+        <div class="chart-wrap" style="height:240px;"><canvas id="stackedCatChart" aria-label="Category comparison chart" role="img"></canvas></div>
         <div class="legend" id="stackedLegend"></div>
-      </div>
+      </section>
 
-      <!-- Year-over-year -->
-      <div class="card half">
+      <section class="card half">
         <div class="card-title-row">
-          <span class="card-title">Year-over-year comparison</span>
-          <select id="yoyMetric" class="period-select" style="min-width:130px;">
+          <h2 class="card-title">Year over year</h2>
+          <select id="yoyMetric" class="period-select" aria-label="Measure">
             <option value="expense">Expenses</option>
             <option value="income">Income</option>
             <option value="net">Net</option>
           </select>
         </div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">Same months compared across different years.</div>
-        <div class="chart-wrap" style="height:220px;"><canvas id="yoyChart"></canvas></div>
+        <div class="chart-wrap" style="height:240px;"><canvas id="yoyChart" aria-label="Year over year chart" role="img"></canvas></div>
         <div class="legend" id="yoyLegend"></div>
-      </div>
+      </section>
 
-      <!-- Future spending forecast -->
-      <div class="card">
+      <section class="card">
         <div class="card-title-row">
-          <span class="card-title">🔮 Spending forecast</span>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select id="forecastCatSel" class="period-select"
-              style="min-width:160px;font-size:12px;padding:5px 8px;"></select>
-            <select id="forecastMonths" class="period-select" style="min-width:120px;font-size:12px;padding:5px 8px;">
+          <h2 class="card-title">Spending forecast</h2>
+          <div class="card-controls">
+            <select id="forecastCatSel" class="period-select" aria-label="Forecast category"></select>
+            <select id="forecastMonths" class="period-select" aria-label="Forecast length">
               <option value="3">3 months ahead</option>
               <option value="6" selected>6 months ahead</option>
               <option value="12">12 months ahead</option>
             </select>
           </div>
         </div>
-        <p style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">
-          Projected spend based on your <strong>3-month weighted trend</strong> (recent months weighted higher). Shaded
-          area shows ±1 standard deviation. Dashed line = budget if set.
-        </p>
-        <div class="chart-wrap" style="height:240px;"><canvas id="forecastChart"></canvas></div>
-        <div id="forecastSummary" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem;"></div>
-      </div>
+        <p class="card-note">Projected from a 3-month weighted trend (recent months count more). The shaded band is ±1 standard deviation; the dashed line is your budget, if set.</p>
+        <div class="chart-wrap" style="height:260px;"><canvas id="forecastChart" aria-label="Spending forecast chart" role="img"></canvas></div>
+        <div id="forecastSummary" class="metrics inline"></div>
+      </section>
 
-      <!-- Top payees -->
       <div class="charts-row">
-        <div class="card">
-          <div class="card-title">Top 10 payees (expenses)</div>
-          <div id="topPayeesList" style="display:flex;flex-direction:column;gap:8px;margin-top:.25rem;"></div>
-        </div>
-        <div class="card">
-          <div class="card-title">Avg monthly spend by category</div>
-          <div id="avgCatList" style="display:flex;flex-direction:column;gap:8px;margin-top:.25rem;"></div>
-        </div>
+        <section class="card">
+          <h2 class="card-title">Top payees</h2>
+          <div id="topPayeesList" class="stack-list"></div>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Average month by category</h2>
+          <div id="avgCatList" class="stack-list"></div>
+        </section>
       </div>
     </div>
 
     <!-- ══ BUDGETS ══ -->
     <div id="page-budgets" class="page">
-      <div class="card half">
+      <header class="page-head">
+        <h1>Budgets</h1>
+        <p>Set a weekly or monthly limit per category and see how each period is tracking.</p>
+      </header>
+      <section class="card half">
         <div class="card-title-row">
-          <span class="card-title">Budget targets</span>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:12px;color:var(--text3);">View period:</span>
-            <div class="period-tabs" id="budgetPeriodTabs">
+          <h2 class="card-title">Limits</h2>
+          <div class="card-controls">
+            <div class="period-tabs segmented" id="budgetPeriodTabs" role="group" aria-label="View period">
               <button class="period-tab active" data-bperiod="week">Week</button>
               <button class="period-tab" data-bperiod="month">Month</button>
               <button class="period-tab" data-bperiod="year">Year</button>
               <button class="period-tab" data-bperiod="all">All time</button>
             </div>
-            <div id="budgetPeriodNav" style="display:flex;align-items:center;gap:4px;">
-              <button id="budgetPeriodPrev"
-                style="border:1px solid var(--border2);background:var(--bg2);padding:4px 8px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;color:var(--text);">&#8249;</button>
-              <span id="budgetPeriodLabel"
-                style="font-size:13px;font-weight:500;min-width:120px;text-align:center;color:var(--text);"></span>
-              <button id="budgetPeriodNext"
-                style="border:1px solid var(--border2);background:var(--bg2);padding:4px 8px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;color:var(--text);">&#8250;</button>
+            <div id="budgetPeriodNav" class="period-stepper small">
+              <button id="budgetPeriodPrev" class="icon-btn" aria-label="Previous period"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <span id="budgetPeriodLabel" class="stepper-label"></span>
+              <button id="budgetPeriodNext" class="icon-btn" aria-label="Next period"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
             </div>
           </div>
         </div>
-        <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Set a weekly or monthly limit per category.
-          Progress bars show actual spend vs the converted limit for the selected view period.</p>
-        <div id="budgetSummary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1rem;"></div>
-        <div id="budgetList" style="display:flex;flex-direction:column;gap:0;margin-bottom:1rem;"></div>
-        <div
-          style="border-top:1px solid var(--border3);padding-top:1rem;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
-          <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px;">
-            <label
-              style="font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Category</label>
-            <select id="budgetCatSel" class="period-select" style="min-width:140px;"></select>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:4px;">
-            <label
-              style="font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Frequency</label>
-            <select id="budgetFreq" class="period-select" style="min-width:120px;">
-              <option value="weekly">Weekly</option>
-              <option value="monthly" selected>Monthly</option>
+        <div id="budgetSummary" class="metrics inline"></div>
+        <div id="budgetList" class="budget-list"></div>
+        <div class="card-section budget-form">
+          <label class="field grow">
+            <span class="form-label">Category</span>
+            <select id="budgetCatSel" class="input"></select>
+          </label>
+          <label class="field">
+            <span class="form-label">Every</span>
+            <select id="budgetFreq" class="input">
+              <option value="weekly">Week</option>
+              <option value="monthly" selected>Month</option>
             </select>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:4px;">
-            <label
-              style="font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;"
-              id="budgetAmtLabel">Amount ($)</label>
-            <input type="number" id="budgetAmt" placeholder="e.g. 500" min="0" step="10"
-              style="font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);outline:none;font-family:inherit;width:130px;color:var(--text);">
-          </div>
-          <button class="btn btn-primary btn-sm" id="addBudgetBtn" style="align-self:flex-end;">Set budget</button>
+          </label>
+          <label class="field">
+            <span class="form-label" id="budgetAmtLabel">Amount ($)</span>
+            <input type="number" id="budgetAmt" class="input" placeholder="500" min="0" step="10" inputmode="decimal">
+          </label>
+          <button class="btn btn-primary" id="addBudgetBtn">Set budget</button>
         </div>
-      </div>
-      <div class="card half">
+      </section>
+      <section class="card half">
         <div class="card-title-row">
-          <span class="card-title">Budget vs actual</span>
-          <span id="budgetChartLabel" style="font-size:12px;color:var(--text3);"></span>
+          <h2 class="card-title">Budget vs actual</h2>
+          <span id="budgetChartLabel" class="card-meta"></span>
         </div>
-        <div class="chart-wrap" style="height:240px;"><canvas id="budgetChart"></canvas></div>
-      </div>
+        <div class="chart-wrap" style="height:280px;"><canvas id="budgetChart" aria-label="Budget versus actual chart" role="img"></canvas></div>
+      </section>
 
-      <!-- Budget Insights -->
-      <div class="card half">
+      <section class="card half">
         <div class="card-title-row">
-          <span class="card-title">Budget insights</span>
-          <span style="font-size:12px;color:var(--text3);">Month-by-month performance</span>
+          <h2 class="card-title">How budgets have gone</h2>
+          <span class="card-meta">Month by month</span>
         </div>
-        <div id="budgetInsightsSummary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1rem;"></div>
-        <!-- Overspend alerts -->
-        <div id="budgetAlerts" style="margin-bottom:1rem;"></div>
-        <!-- Monthly trend per category -->
-        <div class="card-title-row" style="margin-bottom:.75rem;">
-          <span
-            style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;">Monthly
-            spend vs budget</span>
-          <select id="budgetInsightCatSel" class="period-select"
-            style="min-width:160px;font-size:12px;padding:5px 8px;"></select>
+        <div id="budgetInsightsSummary" class="metrics inline"></div>
+        <div id="budgetAlerts"></div>
+        <div class="card-title-row sub">
+          <h3 class="section-title">Monthly spend vs budget</h3>
+          <select id="budgetInsightCatSel" class="period-select" aria-label="Category"></select>
         </div>
-        <div class="chart-wrap" style="height:220px;"><canvas id="budgetInsightChart"></canvas></div>
-      </div>
+        <div class="chart-wrap" style="height:220px;"><canvas id="budgetInsightChart" aria-label="Monthly spend versus budget chart" role="img"></canvas></div>
+      </section>
 
-      <!-- Overspend heatmap table -->
-      <div class="card half">
-        <div class="card-title">Overspend history</div>
-        <p style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">Monthly spend vs budget for each category.
-          <span style="color:#1D9E75;font-weight:500;">Green = under</span> ·
-          <span style="color:#BA7517;font-weight:500;">Amber = near (80%+)</span> ·
-          <span style="color:#D85A30;font-weight:500;">Red = over budget</span>
-        </p>
-        <div style="overflow-x:auto;">
-          <table id="budgetHeatmap" style="border-collapse:collapse;font-size:12px;min-width:100%;"></table>
+      <section class="card half">
+        <h2 class="card-title">Overspend history</h2>
+        <p class="card-note">Spend against budget for each category and month. <span class="key pos">Under</span> <span class="key warn">80% or more</span> <span class="key neg">Over</span></p>
+        <div class="table-scroll">
+          <table id="budgetHeatmap" class="heatmap"></table>
         </div>
-      </div>
+      </section>
 
-      <!-- Budget period transactions -->
-      <div class="card">
+      <section class="card">
         <div class="card-title-row">
-          <span class="card-title" id="budgetTxTitle">Transactions this period</span>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <span id="budgetTxCount" style="font-size:12px;color:var(--text3);"></span>
-            <select id="budgetTxCatFilter" class="period-select"
-              style="font-size:12px;padding:4px 8px;min-width:140px;">
+          <h2 class="card-title" id="budgetTxTitle">Transactions this period</h2>
+          <div class="card-controls">
+            <span id="budgetTxCount" class="card-meta"></span>
+            <select id="budgetTxCatFilter" class="period-select" aria-label="Category">
               <option value="">All categories</option>
             </select>
           </div>
         </div>
-        <div class="filter-row" style="margin-bottom:8px;">
-          <input type="text" id="budgetTxSearch" placeholder="Search payee / memo…" style="flex:1;">
-          <select id="budgetTxTypeFilter"
-            style="font-size:13px;padding:7px 10px;font-family:inherit;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);outline:none;">
+        <div class="filter-row">
+          <input type="search" id="budgetTxSearch" class="input" placeholder="Search payee or memo" aria-label="Search">
+          <select id="budgetTxTypeFilter" class="input" aria-label="Type">
             <option value="">All types</option>
             <option value="income">Income</option>
             <option value="expense">Expense</option>
           </select>
         </div>
-        <table class="tx-table">
+        <table class="tx-table tx-compact">
           <thead>
             <tr>
               <th style="width:14%">Date</th>
-              <th style="width:8%">Acct</th>
-              <th style="width:30%">Payee / Memo</th>
+              <th style="width:10%">Acct</th>
+              <th style="width:30%">Payee / memo</th>
               <th style="width:18%">Category</th>
               <th style="width:11%">Type</th>
-              <th style="width:19%;text-align:right">Amount</th>
+              <th style="width:17%" class="num">Amount</th>
             </tr>
           </thead>
           <tbody id="budgetTxBody"></tbody>
         </table>
         <div class="pagination" id="budgetTxPagination"></div>
-      </div>
+      </section>
     </div>
 
     <!-- ══ RECURRING ══ -->
     <div id="page-recurring" class="page">
-      <!-- Global search first -->
-      <div class="card">
-        <div class="card-title">Global search</div>
-        <div style="display:flex;gap:8px;margin-bottom:.75rem;">
-          <input type="text" id="globalSearch" placeholder="Search payee, amount, date, category…"
-            style="flex:1;min-width:0;font-size:14px;padding:9px 12px;border-radius:8px;border:1.5px solid var(--border2);outline:none;font-family:inherit;color:var(--text);background:var(--bg3);">
-          <select id="gsTypeFilter"
-            style="font-size:13px;padding:7px 10px;font-family:inherit;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);outline:none;">
+      <header class="page-head">
+        <h1>Recurring &amp; search</h1>
+        <p>Find any payment, and see the ones that repeat.</p>
+      </header>
+      <section class="card">
+        <h2 class="card-title">Search everything</h2>
+        <div class="filter-row">
+          <div class="search-field grow">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.5-4.5"/></svg>
+            <input type="search" id="globalSearch" class="input" placeholder="Payee, amount, date or category" aria-label="Search all transactions">
+          </div>
+          <select id="gsTypeFilter" class="input" aria-label="Type">
             <option value="">All types</option>
             <option value="income">Income</option>
             <option value="expense">Expense</option>
             <option value="transfer">Transfer</option>
           </select>
-          <select id="gsAcctFilter"
-            style="font-size:13px;padding:7px 10px;font-family:inherit;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);outline:none;min-width:110px;">
+          <select id="gsAcctFilter" class="input" aria-label="Account">
             <option value="">All accounts</option>
           </select>
         </div>
-        <div id="gsResultCount" style="font-size:12px;color:#aaa;margin-bottom:.5rem;"></div>
+        <div id="gsResultCount" class="card-meta"></div>
         <div id="globalSearchResults"></div>
-      </div>
-      <!-- Recurring -->
-      <div class="card">
+      </section>
+      <section class="card">
         <div class="card-title-row">
-          <span class="card-title">Recurring transactions</span>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <select id="recFreqFilter"
-              style="font-size:12px;padding:4px 8px;font-family:inherit;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);outline:none;">
-              <option value="">All frequencies</option>
+          <h2 class="card-title">Recurring payments</h2>
+          <div class="card-controls">
+            <select id="recFreqFilter" class="period-select" aria-label="Frequency">
+              <option value="">Any frequency</option>
               <option value="Weekly">Weekly</option>
               <option value="Fortnightly">Fortnightly</option>
               <option value="Monthly">Monthly</option>
@@ -565,53 +545,50 @@
               <option value="Annual">Annual</option>
               <option value="Irregular">Irregular</option>
             </select>
-            <button class="btn btn-sm" id="detectRecurringBtn">🔍 Re-detect</button>
+            <button class="btn btn-sm" id="detectRecurringBtn"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg> Re-detect</button>
           </div>
         </div>
-        <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Payees appearing 2+ times with consistent amounts.
-          Estimated annual cost shown where frequency is known.</p>
+        <p class="card-note">Payees that appear two or more times with similar amounts. Yearly cost is estimated where the frequency is known.</p>
         <div id="recurringList"></div>
-      </div>
+      </section>
     </div>
 
     <!-- ══ SETTINGS ══ -->
     <div id="page-settings" class="page">
-      <div class="card half">
-        <div class="card-title">Export settings & data</div>
-        <div class="info-box">Exports all categories, rules, transfer keywords, and saved transactions to an
-          <strong>encrypted</strong> JSON file. You set the password on export — the same password is required to
-          import. Keep it safe; there is no recovery if lost.</div>
+      <header class="page-head">
+        <h1>Settings</h1>
+        <p>Your data lives only in this browser. Back it up to move it to another device or address.</p>
+      </header>
+      <section class="card half">
+        <h2 class="card-title">Back up</h2>
+        <p class="card-note">Saves your categories, rules, transfer keywords and transactions to an <strong>encrypted</strong> file. You choose the password; there is no way to recover it if lost.</p>
         <div class="settings-row">
-          <button class="btn btn-primary" id="exportSettingsBtn"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Export encrypted
-            backup</button>
+          <button class="btn btn-primary" id="exportSettingsBtn"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Export encrypted backup</button>
         </div>
-      </div>
-      <div class="card half">
-        <div class="card-title">Import settings & data</div>
-        <div class="info-box">Import a backup file. If the file is encrypted, you will be prompted for the password.
-          After import, all saved transactions are immediately visible in the Dashboard and Transactions tabs — no
-          re-upload needed.</div>
+      </section>
+      <section class="card half">
+        <h2 class="card-title">Restore</h2>
+        <p class="card-note">Open a backup file. Encrypted backups ask for their password; restored transactions appear straight away.</p>
         <div class="settings-row">
           <button class="btn" id="importSettingsBtn"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1"/><path d="M8 11V7a4 4 0 0 1 8 0"/></svg> Import backup file</button>
-          <input type="file" id="importSettingsFile" accept=".json" style="display:none">
+          <input type="file" id="importSettingsFile" accept=".json" hidden>
         </div>
-      </div>
-      <div class="card half">
-        <div class="card-title">Saved transactions</div>
+      </section>
+      <section class="card half">
+        <h2 class="card-title">Saved transactions</h2>
         <div class="info-box" id="savedTxInfo"></div>
         <div class="info-box" id="storageInfo"></div>
         <div class="settings-row">
           <button class="btn btn-danger" id="clearSavedTxBtn">Clear all saved transactions</button>
         </div>
-      </div>
-      <div class="card half">
-        <div class="card-title">Reset everything</div>
-        <div class="info-box">Clears all categories, rules, transfer keywords, and saved transactions from this browser.
-        </div>
+      </section>
+      <section class="card half">
+        <h2 class="card-title">Reset everything</h2>
+        <p class="card-note">Removes all categories, rules, transfer keywords and transactions from this browser.</p>
         <div class="settings-row">
           <button class="btn btn-danger" id="resetAllBtn">Reset all data</button>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 
@@ -639,6 +616,7 @@
   <script src="js/settings.js"></script>
   <script src="js/upload.js"></script>
   <script src="js/dashboard.js"></script>
+  <script src="js/calendar.js"></script>
   <script src="js/transactions.js"></script>
   <script src="js/categories.js"></script>
   <script src="js/insights.js"></script>

@@ -1,3 +1,8 @@
 .vscode/launch.json
 budget-tracker-backup.json
 aug2026.json
+
+# Impeccable design-run scratch (screenshots, decision-server state)
+.impeccable/review/**/*.png
+.impeccable/review/*.png
+.impeccable/questions/

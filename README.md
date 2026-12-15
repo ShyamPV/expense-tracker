@@ -30,10 +30,12 @@ This app lets you:
 ### 2. Transfer detection
 - Flag transactions as transfers based on configurable keywords
 - Exclude transfers from totals and summaries
-- Manage transfer keywords from the Upload page
+- Manage transfer keywords from the Import page
 
-### 3. Dashboard overview
-- View income, expense, and net totals
+### 3. Overview
+- A month calendar of daily spending: recurring bills show as solid capsules on the days they were paid, and bills expected after your latest import as dashed capsules (step forward a month to see what's coming)
+- Money in, spent and left over for the period; tap any figure to open the transactions behind it
+- What's new since your last visit, how many transactions still need a category, budget progress and bills to come
 - Filter by:
   - time period: month, week, year, or all time
   - account
@@ -105,11 +107,11 @@ Browser storage belongs to one browser on one computer, so use **Settings → Ex
 
 ```
 index.html          page markup
-css/styles.css      styles (light + dark themes)
+css/styles.css      styles (Apple-style glass navigation, light + dark themes)
 js/core.js          pure logic: date/amount parsing, rule matching, import mapping (unit tested)
 js/ui.js            notifications, dialogs, icons
 js/storage.js       IndexedDB persistence, migration, backup encryption
-js/*.js             one file per page (upload, dashboard, insights, budgets, …); app.js starts everything
+js/*.js             one file per page (upload, dashboard, calendar, insights, budgets, …); app.js starts everything
 vendor/             Chart.js 4.4.1 and SheetJS 0.20.3 (with licences)
 tests/              unit tests and a browser smoke test
 .github/workflows/  CI: test, then deploy to GitHub Pages

@@ -42,16 +42,16 @@ function buildInsightsMetrics() {
   document.getElementById('insightsMetrics').innerHTML = `
 <div class="metric"><div class="metric-label">Avg monthly income</div><div class="metric-value income">${fmt(avgInc)}</div></div>
 <div class="metric"><div class="metric-label">Avg monthly expenses</div><div class="metric-value expense">${fmt(avgExp)}</div></div>
-<div class="metric"><div class="metric-label">Avg savings rate</div><div class="metric-value ${avgRate >= 20 ? 'income' : avgRate >= 0 ? '' : 'expense'}" style="${avgRate < 20 && avgRate >= 0 ? 'color:#BA7517' : ''}">${avgRate}%</div></div>
-<div class="metric"><div class="metric-label">Best month</div><div class="metric-value" style="font-size:16px;color:#1D9E75">${mLabel(best.k)} <span style="font-size:13px">${best.rate}%</span></div></div>
-<div class="metric"><div class="metric-label">Worst month</div><div class="metric-value" style="font-size:16px;color:#D85A30">${mLabel(worst.k)} <span style="font-size:13px">${worst.rate}%</span></div></div>`;
+<div class="metric"><div class="metric-label">Avg savings rate</div><div class="metric-value ${avgRate >= 20 ? 'income' : avgRate >= 0 ? '' : 'expense'}" style="${avgRate < 20 && avgRate >= 0 ? 'color:var(--warn)' : ''}">${avgRate}%</div></div>
+<div class="metric"><div class="metric-label">Best month</div><div class="metric-value" style="font-size:16px;color:var(--pos)">${mLabel(best.k)} <span style="font-size:13px">${best.rate}%</span></div></div>
+<div class="metric"><div class="metric-label">Worst month</div><div class="metric-value" style="font-size:16px;color:var(--neg)">${mLabel(worst.k)} <span style="font-size:13px">${worst.rate}%</span></div></div>`;
 }
 
 function buildSavingsRateChart() {
   const data = getMonthlyGroups();
   const labels = data.map(d => { const [y, m] = d.k.split('-'); return new Date(+y, +m - 1, 1).toLocaleString('default', { month: 'short', year: '2-digit' }); });
   const rates = data.map(d => d.rate);
-  const colors = rates.map(r => r >= 20 ? 'rgba(29,158,117,.8)' : r >= 0 ? 'rgba(186,117,23,.8)' : 'rgba(216,90,48,.8)');
+  const colors = rates.map(r => r >= 20 ? sys('pos-fill') : r >= 0 ? sys('warn-fill') : sys('neg-fill'));
   if (savingsRateChart) savingsRateChart.destroy();
   savingsRateChart = new Chart(document.getElementById('savingsRateChart'), {
     type: 'bar',
@@ -89,7 +89,7 @@ function buildSavingsRateChart() {
   const avg = rates.length ? Math.round(rates.reduce((s, r) => s + r, 0) / rates.length) : 0;
   const badge = document.getElementById('savingsRateBadge');
   badge.textContent = `${avg}% avg`;
-  badge.style.color = avg >= 20 ? '#1D9E75' : avg >= 0 ? '#BA7517' : '#D85A30';
+  badge.style.color = avg >= 20 ? 'var(--pos)' : avg >= 0 ? 'var(--warn)' : 'var(--neg)';
 }
 
 function populateTrendCatSelect() {
@@ -145,14 +145,14 @@ function buildTrendChart() {
       // total line bold on top
       {
         label: 'Total', data: totalVals,
-        borderColor: '#378ADD', backgroundColor: 'rgba(55,138,221,.07)',
-        fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: '#378ADD',
-        pointBorderColor: '#fff', pointBorderWidth: 2, borderWidth: 2.5, order: 0
+        borderColor: sys('accent'), backgroundColor: sys('accent', .1),
+        fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: sys('accent'),
+        pointBorderColor: sys('surface'), pointBorderWidth: 2, borderWidth: 2.5, order: 0
       },
       // avg dashed
       {
         label: 'Avg', data: totalVals.map(() => avgTotal),
-        borderColor: '#aaa', borderDash: [4, 4], borderWidth: 1.5,
+        borderColor: sys('label-3'), borderDash: [4, 4], borderWidth: 1.5,
         pointRadius: 0, fill: false, tension: 0, order: 99
       },
       // per-category thin lines
@@ -162,7 +162,7 @@ function buildTrendChart() {
         return {
           label: c, data: vals, borderColor: color, backgroundColor: 'transparent',
           fill: false, tension: .35, pointRadius: 3, pointBackgroundColor: color,
-          pointBorderColor: '#fff', pointBorderWidth: 1, borderWidth: 1.5, order: 1
+          pointBorderColor: sys('surface'), pointBorderWidth: 1, borderWidth: 1.5, order: 1
         };
       })
     ];
@@ -207,16 +207,16 @@ function buildTrendChart() {
     label: cat, data: vals,
     borderColor: color, backgroundColor: color + '18',
     fill: true, tension: .35, pointRadius: 5,
-    pointBackgroundColor: vals.map(v => v > avg * 1.3 ? '#D85A30' : color),
-    pointBorderColor: '#fff', pointBorderWidth: 2, borderWidth: 2.5
+    pointBackgroundColor: vals.map(v => v > avg * 1.3 ? sys('neg-fill') : color),
+    pointBorderColor: sys('surface'), pointBorderWidth: 2, borderWidth: 2.5
   }, {
     label: 'Monthly avg', data: vals.map(() => avg),
-    borderColor: '#aaa', borderDash: [4, 4], borderWidth: 1.5,
+    borderColor: sys('label-3'), borderDash: [4, 4], borderWidth: 1.5,
     pointRadius: 0, fill: false, tension: 0
   }];
   if (budget) datasets.push({
     label: 'Budget', data: vals.map(() => budget),
-    borderColor: '#D85A30', borderDash: [6, 3], borderWidth: 1.5,
+    borderColor: sys('neg-fill'), borderDash: [6, 3], borderWidth: 1.5,
     pointRadius: 0, fill: false, tension: 0
   });
   if (trendChart) trendChart.destroy();
@@ -291,12 +291,13 @@ function buildYoyChart() {
   const metric = document.getElementById('yoyMetric')?.value || 'expense';
   const years = [...new Set(allTx.filter(t => t.type !== 'transfer' && t.dateObj).map(t => t.dateObj.getFullYear()))].sort();
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const palette = ['#378ADD', '#D85A30', '#1D9E75', '#533AB7', '#BA7517', '#D4537E'];
+  const palette = [sys('accent'), sys('neg-fill'), sys('pos-fill'), sys('indigo'), sys('warn-fill'), sys('pink')];
   // one pass: income / expense per year per month
   const sums = {};
   for (const t of allTx) {
     if (t.type === 'transfer' || !t.dateObj) continue;
-    const row = sums[t.dateObj.getFullYear()] || (sums[t.dateObj.getFullYear()] = Array.from({ length: 12 }, () => ({ income: 0, expense: 0 })));
+    const row = sums[t.dateObj.getFullYear()] || (sums[t.dateObj.getFullYear()] = Array.from({ length: 12 }, () => ({ income: 0, expense: 0, n: 0 })));
+    row[t.dateObj.getMonth()].n++;
     if (t.type === 'income') row[t.dateObj.getMonth()].income += t.amount;
     else row[t.dateObj.getMonth()].expense += Math.abs(t.amount);
   }
@@ -304,12 +305,13 @@ function buildYoyChart() {
     const col = palette[i % palette.length];
     const data = months.map((_, mi) => {
       const s = sums[yr][mi];
+      if (!s.n) return null; // no data that month: leave a gap rather than plotting $0
       return metric === 'income' ? s.income : metric === 'net' ? s.income - s.expense : s.expense;
     });
     return {
       label: String(yr), data, borderColor: col, backgroundColor: col + '18',
       fill: false, tension: .3, pointRadius: 4, pointBackgroundColor: col,
-      pointBorderColor: '#fff', pointBorderWidth: 2, borderWidth: 2
+      pointBorderColor: sys('surface'), pointBorderWidth: 2, borderWidth: 2
     };
   });
   if (yoyChart) yoyChart.destroy();
@@ -352,9 +354,9 @@ function buildTopPayees() {
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
     <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${esc(p.payee)}">${esc(p.payee)}</span>
     <span style="font-size:12px;color:var(--text3);white-space:nowrap">${p.count}×</span>
-    <span style="font-size:13px;font-weight:500;color:#D85A30;white-space:nowrap">${fmt(p.amount)}</span>
+    <span style="font-size:13px;font-weight:500;color:var(--neg);white-space:nowrap">${fmt(p.amount)}</span>
   </div>
-  <div class="cat-bar"><div class="cat-bar-fill" style="width:${Math.round(p.amount / max * 100)}%;background:#D85A30"></div></div>
+  <div class="cat-bar"><div class="cat-bar-fill" style="width:${Math.round(p.amount / max * 100)}%;background:var(--neg)"></div></div>
 </div>`).join('<div style="height:2px"></div>');
 }
 
@@ -508,31 +510,31 @@ function buildForecastChart() {
 
   const datasets = [
     {
-      label: 'Actual', data: historicalData, borderColor: '#378ADD', backgroundColor: 'rgba(55,138,221,.08)',
-      fill: true, tension: .3, pointRadius: 3, pointBackgroundColor: '#378ADD',
-      pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2
+      label: 'Actual', data: historicalData, borderColor: sys('accent'), backgroundColor: sys('accent', .1),
+      fill: true, tension: .3, pointRadius: 3, pointBackgroundColor: sys('accent'),
+      pointBorderColor: sys('surface'), pointBorderWidth: 1.5, borderWidth: 2
     },
     {
-      label: 'Forecast', data: projectedData, borderColor: '#BA7517', borderDash: [6, 3],
+      label: 'Forecast', data: projectedData, borderColor: sys('warn-fill'), borderDash: [6, 3],
       backgroundColor: 'transparent', fill: false, tension: .3,
       pointRadius: projectedRadius,
-      pointBackgroundColor: '#BA7517', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2
+      pointBackgroundColor: sys('warn-fill'), pointBorderColor: sys('surface'), pointBorderWidth: 1.5, borderWidth: 2
     },
     {
-      label: 'Upper band', data: upperData, borderColor: 'rgba(186,117,23,.25)',
-      backgroundColor: 'rgba(186,117,23,.08)', fill: '+1', tension: .3,
+      label: 'Upper band', data: upperData, borderColor: sys('warn-fill', .3),
+      backgroundColor: sys('warn-fill', .1), fill: '+1', tension: .3,
       pointRadius: 0, borderWidth: 1, borderDash: [2, 3]
     },
     {
-      label: 'Lower band', data: lowerData, borderColor: 'rgba(186,117,23,.25)',
-      backgroundColor: 'rgba(186,117,23,.08)', fill: false, tension: .3,
+      label: 'Lower band', data: lowerData, borderColor: sys('warn-fill', .3),
+      backgroundColor: sys('warn-fill', .1), fill: false, tension: .3,
       pointRadius: 0, borderWidth: 1, borderDash: [2, 3]
     },
   ];
   if (budgetLine) datasets.push({
     label: `Budget (${fmt(budgetLine[0])}/mo)`,
     data: [...monthKeys.map(() => budgetLine[0]), ...budgetLine],
-    borderColor: '#D85A30', borderDash: [5, 3], borderWidth: 1.5,
+    borderColor: sys('neg-fill'), borderDash: [5, 3], borderWidth: 1.5,
     pointRadius: 0, fill: false, tension: 0
   });
 
@@ -586,7 +588,7 @@ function buildForecastChart() {
   const sumEl = document.getElementById('forecastSummary');
   if (sumEl) sumEl.innerHTML = `
 <div class="metric" style="flex:1"><div class="metric-label">Avg actual (last 3mo)</div><div class="metric-value expense">${fmt(avgActual)}</div></div>
-<div class="metric" style="flex:1"><div class="metric-label">Avg forecast</div><div class="metric-value" style="color:#BA7517">${fmt(avgForecast)}</div></div>
+<div class="metric" style="flex:1"><div class="metric-label">Avg forecast</div><div class="metric-value" style="color:var(--warn)">${fmt(avgForecast)}</div></div>
 <div class="metric" style="flex:1"><div class="metric-label">Projected trend</div><div class="metric-value ${change > 5 ? 'expense' : change < -5 ? 'income' : ''}">${change >= 0 ? '+' : ''}${change.toFixed(1)}%</div></div>
 <div class="metric" style="flex:1"><div class="metric-label">Forecast range</div><div class="metric-value" style="font-size:14px">${fmt(lowerBand[0])} – ${fmt(upperBand[0])}</div></div>`;
 }
