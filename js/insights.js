@@ -180,7 +180,7 @@ function buildTrendChart() {
           x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 45, color: () => chartTheme().fg } },
           y: {
             grid: { color: () => chartTheme().grid }, border: { display: false },
-            ticks: { font: { size: 11 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), color: () => chartTheme().fg }
+            ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg }
           }
         }
       }
@@ -233,7 +233,7 @@ function buildTrendChart() {
         x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 45, color: () => chartTheme().fg } },
         y: {
           grid: { color: () => chartTheme().grid }, border: { display: false },
-          ticks: { font: { size: 11 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), color: () => chartTheme().fg }
+          ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg }
         }
       }
     }
@@ -278,7 +278,7 @@ function buildStackedCatChart() {
         x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 45, autoSkip: monthKeys.length > 12, color: () => chartTheme().fg } },
         y: {
           stacked: true, grid: { color: () => chartTheme().grid }, border: { display: false },
-          ticks: { font: { size: 11 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), color: () => chartTheme().fg }
+          ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg }
         }
       }
     }
@@ -326,7 +326,7 @@ function buildYoyChart() {
         x: { grid: { display: false }, ticks: { font: { size: 11 }, color: () => chartTheme().fg } },
         y: {
           grid: { color: () => chartTheme().grid }, border: { display: false },
-          ticks: { font: { size: 11 }, callback: v => (v < 0 ? '-' : '') + '$' + (Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(0) + 'k' : Math.abs(v)), color: () => chartTheme().fg }
+          ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg }
         }
       }
     }
@@ -573,7 +573,7 @@ function buildForecastChart() {
         x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 45, autoSkip: allLabels.length > 14, color: () => chartTheme().fg } },
         y: {
           grid: { color: () => chartTheme().grid }, border: { display: false },
-          ticks: { font: { size: 11 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), color: () => chartTheme().fg }
+          ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg }
         }
       }
     }

@@ -38,7 +38,7 @@
 
     <!-- ══ UPLOAD ══ -->
     <div id="page-upload" class="page active">
-      <div class="card">
+      <div class="card half">
         <div class="card-title-row">
           <span class="card-title">Accounts</span>
           <button class="btn btn-primary btn-sm" id="addAcctBtn">+ Add account</button>
@@ -51,7 +51,7 @@
           <button class="btn btn-primary" id="goToDash">View dashboard →</button>
         </div>
       </div>
-      <div class="card">
+      <div class="card half">
         <div class="card-title">Transfer keywords</div>
         <p style="font-size:13px;color:var(--text2);margin-bottom:.75rem;">Transactions whose payee/memo contains these keywords
           are flagged as transfers and excluded from totals.</p>
@@ -167,7 +167,7 @@
       </div>
 
       <!-- Period breakdown -->
-      <div class="card">
+      <div class="card half">
         <div class="card-title" id="breakdownTitle">Period breakdown</div>
         <div style="overflow-x:auto;">
           <table class="breakdown-table">
@@ -185,7 +185,7 @@
       </div>
 
       <!-- Period transactions card -->
-      <div class="card" id="periodTxCard">
+      <div class="card half" id="periodTxCard">
         <div class="card-title-row">
           <span class="card-title" id="periodTxTitle">Transactions this period</span>
           <span id="periodTxCount" style="font-size:12px;color:var(--text3);"></span>
@@ -256,7 +256,7 @@
 
     <!-- ══ CATEGORIES ══ -->
     <div id="page-categories" class="page">
-      <div class="card">
+      <div class="card half">
         <div class="card-title">Manage categories &amp; subcategories</div>
         <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Each main category can have subcategories. Click a
           category to expand it; click a subcategory to rename it.</p>
@@ -273,7 +273,7 @@
           </div>
         </div>
       </div>
-      <div class="card">
+      <div class="card half">
         <div class="card-title">Auto-categorisation rules</div>
         <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">Keywords are matched against payee + memo. When several keywords
           match, the longest — most specific — one wins. Picking a category for a transaction saves its full description
@@ -308,7 +308,7 @@
       <div class="metrics" id="insightsMetrics" style="margin-bottom:1rem;"></div>
 
       <!-- Savings rate -->
-      <div class="card">
+      <div class="card half">
         <div class="card-title-row">
           <span class="card-title">Monthly savings rate</span>
           <span id="savingsRateBadge" style="font-size:18px;font-weight:700;"></span>
@@ -321,7 +321,7 @@
       </div>
 
       <!-- Spending trends by category -->
-      <div class="card">
+      <div class="card half">
         <div class="card-title-row">
           <span class="card-title">Spending trend</span>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -335,7 +335,7 @@
       </div>
 
       <!-- Multi-category comparison -->
-      <div class="card">
+      <div class="card half">
         <div class="card-title-row">
           <span class="card-title">Category comparison</span>
           <div style="font-size:12px;color:var(--text3);">Top expense categories over time</div>
@@ -347,7 +347,7 @@
       </div>
 
       <!-- Year-over-year -->
-      <div class="card">
+      <div class="card half">
         <div class="card-title-row">
           <span class="card-title">Year-over-year comparison</span>
           <select id="yoyMetric" class="period-select" style="min-width:130px;">
@@ -398,7 +398,7 @@
 
     <!-- ══ BUDGETS ══ -->
     <div id="page-budgets" class="page">
-      <div class="card">
+      <div class="card half">
         <div class="card-title-row">
           <span class="card-title">Budget targets</span>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -448,7 +448,7 @@
           <button class="btn btn-primary btn-sm" id="addBudgetBtn" style="align-self:flex-end;">Set budget</button>
         </div>
       </div>
-      <div class="card">
+      <div class="card half">
         <div class="card-title-row">
           <span class="card-title">Budget vs actual</span>
           <span id="budgetChartLabel" style="font-size:12px;color:var(--text3);"></span>
@@ -457,7 +457,7 @@
       </div>
 
       <!-- Budget Insights -->
-      <div class="card">
+      <div class="card half">
         <div class="card-title-row">
           <span class="card-title">Budget insights</span>
           <span style="font-size:12px;color:var(--text3);">Month-by-month performance</span>
@@ -477,7 +477,7 @@
       </div>
 
       <!-- Overspend heatmap table -->
-      <div class="card">
+      <div class="card half">
         <div class="card-title">Overspend history</div>
         <p style="font-size:13px;color:var(--text2);margin-bottom:.85rem;">Monthly spend vs budget for each category.
           <span style="color:#1D9E75;font-weight:500;">Green = under</span> ·
@@ -576,7 +576,7 @@
 
     <!-- ══ SETTINGS ══ -->
     <div id="page-settings" class="page">
-      <div class="card">
+      <div class="card half">
         <div class="card-title">Export settings & data</div>
         <div class="info-box">Exports all categories, rules, transfer keywords, and saved transactions to an
           <strong>encrypted</strong> JSON file. You set the password on export — the same password is required to
@@ -586,7 +586,7 @@
             backup</button>
         </div>
       </div>
-      <div class="card">
+      <div class="card half">
         <div class="card-title">Import settings & data</div>
         <div class="info-box">Import a backup file. If the file is encrypted, you will be prompted for the password.
           After import, all saved transactions are immediately visible in the Dashboard and Transactions tabs — no
@@ -596,7 +596,7 @@
           <input type="file" id="importSettingsFile" accept=".json" style="display:none">
         </div>
       </div>
-      <div class="card">
+      <div class="card half">
         <div class="card-title">Saved transactions</div>
         <div class="info-box" id="savedTxInfo"></div>
         <div class="info-box" id="storageInfo"></div>
@@ -604,7 +604,7 @@
           <button class="btn btn-danger" id="clearSavedTxBtn">Clear all saved transactions</button>
         </div>
       </div>
-      <div class="card">
+      <div class="card half">
         <div class="card-title">Reset everything</div>
         <div class="info-box">Clears all categories, rules, transfer keywords, and saved transactions from this browser.
         </div>

@@ -371,7 +371,7 @@ function buildBarChart() {
       },
       scales: {
         x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 45, autoSkip: g.length > 14, color: () => chartTheme().fg } },
-        y: { grid: { color: () => chartTheme().grid }, ticks: { font: { size: 11 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), color: () => chartTheme().fg }, border: { display: false } }
+        y: { grid: { color: () => chartTheme().grid }, ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg }, border: { display: false } }
       }
     }
   });
@@ -426,7 +426,7 @@ function buildNetChart() {
         x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 45, autoSkip: g.length > 14, color: () => chartTheme().fg } },
         y: {
           grid: { color: ctx => ctx.tick.value === 0 ? chartTheme().zero : chartTheme().grid },
-          ticks: { font: { size: 11 }, callback: v => (v < 0 ? '-' : '') + '$' + Math.abs(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v)), color: () => chartTheme().fg },
+          ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg },
           border: { display: false }
         }
       }

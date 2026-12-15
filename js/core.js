@@ -10,6 +10,13 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function fmt(n) { return '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 // Display a transaction's date nicely from dateObj; fall back to raw string
+// Compact money for chart axes: 950 → "$950", 3500 → "$3.5k", -1200 → "-$1.2k", 0.25 → "$0.25".
+function fmtAxis(v) {
+  const n = Number(v), a = Math.abs(n);
+  if (!isFinite(n)) return '';
+  const body = a >= 1e6 ? +(a / 1e6).toFixed(1) + 'm' : a >= 1000 ? +(a / 1000).toFixed(1) + 'k' : String(+a.toFixed(2));
+  return (n < 0 ? '-$' : '$') + body;
+}
 function fmtDate(t) {
   if (t.dateObj) return t.dateObj.toLocaleDateString('en-NZ', { day: '2-digit', month: 'short', year: 'numeric' });
   return t.date || '—';
@@ -253,6 +260,7 @@ function assignFingerprints(acct, items) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    fmtAxis,
     esc, fmt, isoDate, monthKey, parseDate, serialToDate, makeDate, isoWeek, parseAmount,
     normText, keywordMatches, exactKeywordFor, bestRuleIndex, tidyRules,
     findHeaderRow, makeHeaders, rowsToRecords, guessMapping, mapImportRows, assignFingerprints,

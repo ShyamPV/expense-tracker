@@ -240,7 +240,7 @@ function buildBudgetChart() {
       },
       scales: {
         x: { grid: { display: false }, ticks: { font: { size: 11 }, color: () => chartTheme().fg } },
-        y: { grid: { color: () => chartTheme().grid }, border: { display: false }, ticks: { font: { size: 11 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), color: () => chartTheme().fg } }
+        y: { grid: { color: () => chartTheme().grid }, border: { display: false }, ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg } }
       }
     }
   });
@@ -395,7 +395,7 @@ function buildBudgetInsightChart(catMonthSpend, monthKeys) {
       },
       scales: {
         x: { grid: { display: false }, ticks: { font: { size: 11 }, color: () => chartTheme().fg } },
-        y: { grid: { color: () => chartTheme().grid }, border: { display: false }, ticks: { font: { size: 11 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), color: () => chartTheme().fg } }
+        y: { grid: { color: () => chartTheme().grid }, border: { display: false }, ticks: { font: { size: 11 }, callback: fmtAxis, color: () => chartTheme().fg } }
       }
     }
   });

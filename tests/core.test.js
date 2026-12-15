@@ -159,3 +159,13 @@ test('assignFingerprints keeps genuine same-day repeats apart', () => {
   C.assignFingerprints('cheque', items);
   assert.deepEqual(items.map(i => i.fp), ['cheque|2026-08-15|Coffee|-5', 'cheque|2026-08-15|Coffee|-5#2', 'cheque|2026-08-15|Tea|-4']);
 });
+
+test('fmtAxis gives compact, never-NaN axis labels', () => {
+  assert.equal(C.fmtAxis(950), '$950');
+  assert.equal(C.fmtAxis(3500), '$3.5k');
+  assert.equal(C.fmtAxis(4000), '$4k');
+  assert.equal(C.fmtAxis(-1200), '-$1.2k');
+  assert.equal(C.fmtAxis(0.25), '$0.25');
+  assert.equal(C.fmtAxis(2500000), '$2.5m');
+  assert.equal(C.fmtAxis(0), '$0');
+});

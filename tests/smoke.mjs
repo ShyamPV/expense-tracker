@@ -82,11 +82,11 @@ try {
   };
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
 
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width: +(process.env.SMOKE_WIDTH || 1280), height: +(process.env.SMOKE_HEIGHT || 900), deviceScaleFactor: 1, mobile: false });
   // optional: SMOKE_STEPS=other-steps.mjs, SMOKE_SHOTS=dir (steps can call shot('name') to save a PNG)
   const shot = async name => {
     if (!process.env.SMOKE_SHOTS) return;
-    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     writeFileSync(join(process.env.SMOKE_SHOTS, name + '.png'), Buffer.from(data, 'base64'));
   };
   const { steps } = await import(pathToFileURL(resolve(process.env.SMOKE_STEPS || join(root, 'tests', 'smoke-steps.mjs'))).href);
