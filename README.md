@@ -87,6 +87,14 @@ Open the app by launching the main file in a browser:
 
 No build step is required.
 
+### Hosted version (GitHub Pages)
+
+[.github/workflows/deploy.yml](.github/workflows/deploy.yml) runs the syntax checks, unit tests and browser smoke test on every push and pull request. When `main` passes, it publishes the app (`index.html`, `css/`, `js/`, `vendor/` only) to GitHub Pages.
+
+One-time setup: in the repository go to **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. You can also start a deploy by hand from the **Actions** tab ("Test and deploy" → Run workflow).
+
+Your transactions never leave your browser, including on the hosted version. Each address has its own separate storage, so data from the local `index.html` doesn't appear on the hosted site (or the other way round). To move it across, use **Settings → Export encrypted backup** on one and **Import** on the other.
+
 ## Data storage
 
 Data is stored in your browser's IndexedDB, which has room for years of transactions (the old localStorage store was limited to about 5 MB). Data saved by older versions is moved across automatically the first time you open this version. If a save ever fails, a warning appears at the top of the page.
@@ -104,6 +112,7 @@ js/storage.js       IndexedDB persistence, migration, backup encryption
 js/*.js             one file per page (upload, dashboard, insights, budgets, …); app.js starts everything
 vendor/             Chart.js 4.4.1 and SheetJS 0.20.3 (with licences)
 tests/              unit tests and a browser smoke test
+.github/workflows/  CI: test, then deploy to GitHub Pages
 ```
 
 ## Tests

@@ -1,0 +1,75 @@
+# Test on every push and pull request; deploy to GitHub Pages when main passes.
+# One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one deployment at a time; never cancel a deploy that is already running
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Pacific/Auckland
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # smoke test uses Node's built-in WebSocket
+
+      - name: Syntax check
+        run: |
+          for f in js/*.js tests/*.mjs tests/*.js; do node --check "$f"; done
+          # all scripts share one global scope in the browser — catch clashing declarations
+          for f in core ui state storage data settings upload dashboard transactions categories insights budgets recurring app; do
+            sed 's/^module\.exports.*//' "js/$f.js"
+          done > "$RUNNER_TEMP/bundle.js"
+          node --check "$RUNNER_TEMP/bundle.js"
+
+      - name: Unit tests
+        run: node --test tests/core.test.js
+
+      - name: Browser smoke test (headless Chrome)
+        run: BROWSER="$(command -v google-chrome || command -v chromium)" node tests/smoke.mjs
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # publish only the app itself — never tests, backups or other files in the repo
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp -r index.html css js vendor _site/
+          find _site -type f | sort
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
