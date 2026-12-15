@@ -2875,8 +2875,11 @@
         { id: 'savings', label: 'Savings', desc: 'Savings & transfers', color: '#BA7517' },
       ];
       categories = []; rules = []; xferKeywords = []; savedTxMap = {}; budgets = {};
-      accountData = {};
+      accountData = {}; dashCatFilter.clear();
+      // wipe stored data first — otherwise loadState() would just read the old values back
+      try { ['bt_accounts', 'bt_budgets', 'bt_cats', 'bt_rules', 'bt_xfer', 'bt_savedTx'].forEach(k => localStorage.removeItem(k)); } catch (e) { }
       loadState(); saveState(); rebuildAllTx(); renderAll(); renderUploadSlots();
+      renderDashAcctChips(); renderTxAcctChips(); updateSavedTxInfo();
       alert('All data has been reset.');
     };
 
@@ -2896,7 +2899,7 @@
       document.getElementById('page-' + btn.dataset.page).classList.add('active');
       if (btn.dataset.page === 'dashboard') refreshDashboard();
       if (btn.dataset.page === 'insights') refreshInsights();
-      if (btn.dataset.page === 'budgets') { renderBudgetCatSel(); buildBudgetPeriodList(); renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart(); buildBudgetInsights(); buildBudgetTxCard(); buildBudgetTxCard(); }
+      if (btn.dataset.page === 'budgets') { renderBudgetCatSel(); buildBudgetPeriodList(); renderBudgetPeriodNav(); renderBudgetList(); buildBudgetChart(); buildBudgetInsights(); buildBudgetTxCard(); }
       if (btn.dataset.page === 'recurring') { detectRecurring(); renderRecurring(); populateGsAcctFilter(); }
       if (btn.dataset.page === 'transactions') { renderTxAcctChips(); buildTxTable(); }
       if (btn.dataset.page === 'categories') { renderCatTags(); renderRules(); renderCatSelects(); }
@@ -3132,7 +3135,14 @@
       pendingRows.forEach((r, i) => {
         // sheet_to_json may give numbers or strings; handle both
         const rawVal = r[amtC];
-        const amt = typeof rawVal === 'number' ? rawVal : parseFloat(String(rawVal || '0').replace(/[^0-9.\-]/g, ''));
+        let amt;
+        if (typeof rawVal === 'number') amt = rawVal;
+        else {
+          const s = String(rawVal ?? '').trim();
+          if (!s) return; // blank amount (e.g. balance / footer rows) — skip, don't import as $0
+          amt = parseFloat(s.replace(/[^0-9.\-]/g, ''));
+          if (/^\(.*\)$/.test(s) || /\bDR\b/i.test(s)) amt = -Math.abs(amt); // (85.00) or 85.00 DR → negative
+        }
         if (isNaN(amt)) return;
         const payee = (payeeC ? String(r[payeeC] || '') : '').trim();
         const memo = (memoC ? String(r[memoC] || '') : '').trim();
@@ -3148,7 +3158,8 @@
         const combined = (payee + ' ' + memo).trim() || payee || memo || `row-${i}`;
         const fp = `${pendingSlot}|${dateStr}|${combined}|${amt}`;
         // parse date now; store canonical ISO string so hydrateTx always works
-        const dateObj = parseDate(dateStr);
+        // pass numbers through as-is so un-formatted Excel serial dates are understood
+        const dateObj = parseDate(typeof rawDate === 'number' ? rawDate : dateStr);
         const isoDate = dateObj ? `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}` : dateStr;
 
         if (savedTxMap[fp]) {
@@ -3247,8 +3258,10 @@
         tx.type = isXfer(tx.combined) ? 'transfer' : tx.amount >= 0 ? 'income' : 'expense';
         if (tx.type === 'transfer') {
           tx.category = 'Transfer';
-        } else if (!tx.category) {
-          tx.category = applyCategoryRules(tx);
+        } else {
+          // no longer a transfer (keyword removed) — drop the auto-assigned 'Transfer' label
+          if (tx.category === 'Transfer' && !categories.some(c => c.name === 'Transfer' || (c.subs || []).includes('Transfer'))) tx.category = '';
+          if (!tx.category) tx.category = applyCategoryRules(tx);
         }
 
         // ensure account slot exists for every tx (handles accounts not in ACCOUNTS list)
@@ -3285,16 +3298,43 @@
       // Real JS Date object (from SheetJS raw:true with cellDates:true)
       if (s instanceof Date) return isNaN(s.getTime()) ? null : localDate(s);
       // Number — Excel serial date (e.g. 45291)
-      if (typeof s === 'number') {
-        const d = new Date(Math.round((s - 25569) * 86400000));
-        return isNaN(d.getTime()) ? null : localDate(d);
-      }
+      if (typeof s === 'number') return serialToDate(s);
       const str = String(s).trim();
       if (!str) return null;
-      // ISO YYYY-MM-DD — what we store internally after import
-      const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+      // ISO YYYY-MM-DD — what we store internally after import (also YYYY/MM/DD)
+      let m = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+      if (m) return makeDate(+m[1], +m[2], +m[3]);
+      // DD/MM/YYYY (NZ bank format) — also accepts - or . separators and 2-digit years.
+      // Falls back to MM/DD/YYYY only when the first number can't be a month-day pair the other way.
+      m = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b/);
+      if (m) {
+        let a = +m[1], b = +m[2], y = +m[3];
+        if (y < 100) y += 2000;
+        if (b > 12 && a <= 12) [a, b] = [b, a];
+        return makeDate(y, b, a);
+      }
+      // "15 Aug 2026" / "15-Aug-26"
+      m = str.match(/^(\d{1,2})[\s\-/]([A-Za-z]{3,})[\s\-/,]+(\d{2}|\d{4})\b/);
+      if (m) {
+        const mi = MONTHS.indexOf(m[2].slice(0, 3).toLowerCase());
+        let y = +m[3]; if (y < 100) y += 2000;
+        if (mi >= 0) return makeDate(y, mi + 1, +m[1]);
+      }
+      // Bare Excel serial stored as text (older imports saved e.g. "45291")
+      if (/^\d{5}(\.\d+)?$/.test(str)) return serialToDate(+str);
       return null;
+    }
+    const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    function makeDate(y, mo, d) {
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      const dt = new Date(y, mo - 1, d);
+      return dt.getMonth() === mo - 1 ? dt : null; // reject e.g. 31/02
+    }
+    // Excel serial → local date. Uses UTC parts so the result never shifts a day with timezone.
+    function serialToDate(n) {
+      if (!isFinite(n) || n < 1) return null;
+      const d = new Date(Math.round((n - 25569) * 86400000));
+      return isNaN(d.getTime()) ? null : new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
     }
     // Return a new Date at local midnight for the same calendar date as d
     function localDate(d) {
@@ -3337,8 +3377,9 @@
       if (periodMode === 'all') { periodList = ['All time']; periodIndex = 0; activePeriod = null; return; }
       const keys = new Set(allTx.filter(t => t.type !== 'transfer').map(t => pKey(t)));
       periodList = [...keys].filter(k => k !== 'Unknown').sort();
-      // always default to the most recent period
-      periodIndex = periodList.length - 1;
+      // keep the period the user is viewing if it still exists; otherwise default to the most recent
+      const keep = activePeriod ? periodList.indexOf(activePeriod) : -1;
+      periodIndex = keep >= 0 ? keep : periodList.length - 1;
       activePeriod = periodList[periodIndex] || null;
     }
 
@@ -3454,6 +3495,8 @@
     // ═══════════════════════════════════════════════════════
     // FILTERED TX GETTERS
     // ═══════════════════════════════════════════════════════
+    // Escape text before putting it into innerHTML / attribute values (bank descriptions can contain " < & ')
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function fmt(n) { return '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     // Display a transaction's date nicely from dateObj; fall back to raw string
     function fmtDate(t) {
@@ -3812,7 +3855,7 @@
           if (k.length === 4) periodMode = 'year';
           else if (k.includes('-W')) periodMode = 'week';
           else periodMode = 'month';
-          document.querySelectorAll('.period-tab').forEach(x => x.classList.toggle('active', x.dataset.period === periodMode));
+          document.querySelectorAll('#page-dashboard .period-tab').forEach(x => x.classList.toggle('active', x.dataset.period === periodMode));
           buildPeriodList();
         }
         periodIndex = periodList.indexOf(k); if (periodIndex < 0) periodIndex = 0;
@@ -3838,8 +3881,8 @@
         ? slice.map(t => `<tr>
         <td style="color:var(--text3);font-size:12px">${fmtDate(t)}</td>
         <td><span class="acct-dot" style="background:${(ACCOUNTS.find(a => a.id === t.account) || { color: '#aaa' }).color}"></span>${(ACCOUNTS.find(a => a.id === t.account) || { label: t.account }).label}</td>
-        <td title="${t.combined}">${t.combined || '—'}</td>
-        <td style="color:var(--text2);font-size:12px">${t.category || '—'}</td>
+        <td title="${esc(t.combined)}">${esc(t.combined) || '—'}</td>
+        <td style="color:var(--text2);font-size:12px">${esc(t.category) || '—'}</td>
         <td><span class="badge badge-${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? 'Income' : 'Expense'}</span></td>
         <td style="text-align:right" class="${t.type === 'income' ? 'amount-inc' : 'amount-exp'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td>
       </tr>`).join('')
@@ -3875,7 +3918,7 @@
         ? slice.map(t => `<tr class="${!t.category && t.type !== 'transfer' ? 'unset-highlight' : ''}">
         <td style="color:var(--text3);font-size:12px">${fmtDate(t)}</td>
         <td class="tx-col-acct"><span class="acct-dot" style="background:${(ACCOUNTS.find(a => a.id === t.account) || { color: '#aaa' }).color}"></span>${(ACCOUNTS.find(a => a.id === t.account) || { label: t.account }).label}</td>
-        <td title="${t.combined}">${t.combined || '—'}</td>
+        <td title="${esc(t.combined)}">${esc(t.combined) || '—'}</td>
         <td class="tx-col-type"><span class="badge badge-${t.type === 'transfer' ? 'transfer' : t.type === 'income' ? 'income' : 'expense'}">${t.type === 'transfer' ? 'Transfer' : t.type === 'income' ? 'Income' : 'Expense'}</span></td>
         <td><select class="cat-sel" data-id="${t.id}" ${t.type === 'transfer' ? 'disabled' : ''}>${catOpts}</select></td>
         <td style="text-align:right" class="${t.type === 'income' ? 'amount-inc' : t.type === 'expense' ? 'amount-exp' : ''}">${t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}${fmt(t.amount)}</td>
@@ -3899,7 +3942,7 @@
       const cats = [...new Set(allTx.filter(t => t.category && t.type !== 'transfer').map(t => t.category))].sort();
       const cf = document.getElementById('txCatFilter');
       const prev = cf.value;
-      cf.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option value="${c}"${c === prev ? ' selected' : ''}>${c}</option>`).join('');
+      cf.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option value="${esc(c)}"${c === prev ? ' selected' : ''}>${esc(c)}</option>`).join('');
 
       const pg = document.getElementById('pagination');
       if (pages <= 1) { pg.innerHTML = ''; return; }
@@ -4057,12 +4100,12 @@
       const opts = categories.map(c => {
         const subs = (c.subs || []);
         if (subs.length) {
-          return `<optgroup label="${c.name}">
-        <option value="${c.name}" style="font-weight:700">${c.name}</option>
-        ${subs.map(s => `<option value="${s}">  ${s}</option>`).join('')}
+          return `<optgroup label="${esc(c.name)}">
+        <option value="${esc(c.name)}" style="font-weight:700">${esc(c.name)}</option>
+        ${subs.map(s => `<option value="${esc(s)}">  ${esc(s)}</option>`).join('')}
       </optgroup>`;
         }
-        return `<option value="${c.name}" style="font-weight:700">${c.name}</option>`;
+        return `<option value="${esc(c.name)}" style="font-weight:700">${esc(c.name)}</option>`;
       }).join('');
       const rc = document.getElementById('ruleCat'); if (rc) rc.innerHTML = opts;
     }
@@ -4071,12 +4114,12 @@
       return `<option value="">— unset —</option>` + categories.map(c => {
         const subs = (c.subs || []);
         if (subs.length) {
-          return `<optgroup label="${c.name}">
-        <option value="${c.name}" style="font-weight:700">${c.name}</option>
-        ${subs.map(s => `<option value="${s}">  ${s}</option>`).join('')}
+          return `<optgroup label="${esc(c.name)}">
+        <option value="${esc(c.name)}" style="font-weight:700">${esc(c.name)}</option>
+        ${subs.map(s => `<option value="${esc(s)}">  ${esc(s)}</option>`).join('')}
       </optgroup>`;
         }
-        return `<option value="${c.name}" style="font-weight:700">${c.name}</option>`;
+        return `<option value="${esc(c.name)}" style="font-weight:700">${esc(c.name)}</option>`;
       }).join('');
     }
     function renderRules() {
@@ -4215,7 +4258,7 @@
       const cats = [...new Set(allTx.filter(t => t.type === 'expense' && t.category).map(t => t.category))].sort();
       const prev = sel.value;
       sel.innerHTML = `<option value="__all__"${prev === '__all__' || !prev ? ' selected' : ''}>All categories</option>`
-        + cats.map(c => `<option value="${c}"${c === prev ? ' selected' : ''}>${c}</option>`).join('');
+        + cats.map(c => `<option value="${esc(c)}"${c === prev ? ' selected' : ''}>${esc(c)}</option>`).join('');
       if (!sel.value) sel.value = '__all__';
       sel.onchange = buildTrendChart;
     }
@@ -4460,7 +4503,7 @@
       wrap.innerHTML = sorted.map((p, i) => `
     <div style="min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${p.payee}">${p.payee}</span>
+        <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${esc(p.payee)}">${esc(p.payee)}</span>
         <span style="font-size:12px;color:#888;white-space:nowrap">${p.count}×</span>
         <span style="font-size:13px;font-weight:500;color:#D85A30;white-space:nowrap">${fmt(p.amount)}</span>
       </div>
@@ -4504,7 +4547,7 @@
       if (!sel || !monthsSel) return;
       const prev = sel.value;
       sel.innerHTML = `<option value="__all__"${prev === '__all__' || !prev ? ' selected' : ''}>All expenses</option>`
-        + allCats.map(c => `<option value="${c}"${c === prev ? ' selected' : ''}>${c}</option>`).join('');
+        + allCats.map(c => `<option value="${esc(c)}"${c === prev ? ' selected' : ''}>${esc(c)}</option>`).join('');
       if (!sel.value) sel.value = '__all__';
       sel.onchange = buildForecastChart;
       monthsSel.onchange = buildForecastChart;
@@ -4595,9 +4638,11 @@
       // Combined labels and data
       const allLabels = [...monthKeys, ...forecastMonths];
       const historicalData = [...actuals, ...forecastMonths.map(() => null)];
-      const projectedData = [...monthKeys.map(() => null), null, ...forecastVals];
+      const projectedData = [...monthKeys.map(() => null), ...forecastVals];
       // connect last actual to first forecast
       projectedData[monthKeys.length - 1] = actuals[actuals.length - 1];
+      // indexed by data point: hide the joining point on the last actual month, show forecast points
+      const projectedRadius = allLabels.map((_, i) => i < monthKeys.length ? 0 : 4);
       const upperData = [...monthKeys.map(() => null), ...upperBand];
       const lowerData = [...monthKeys.map(() => null), ...lowerBand];
 
@@ -4610,7 +4655,7 @@
         {
           label: 'Forecast', data: projectedData, borderColor: '#BA7517', borderDash: [6, 3],
           backgroundColor: 'transparent', fill: false, tension: .3,
-          pointRadius: forecastMonths.map((_, i) => i === 0 ? 0 : 4),
+          pointRadius: projectedRadius,
           pointBackgroundColor: '#BA7517', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2
         },
         {
@@ -4757,39 +4802,34 @@
 
     function getBudgetSpend() {
       const spend = {};
-      // work out a "weekly budget → period limit" multiplier for the VIEW period
-      // budgetEntry gives weekly or monthly; we convert to the view period
-      const allMonths = new Set(allTx.filter(t => t.type !== 'transfer' && t.dateObj)
-        .map(t => `${t.dateObj.getFullYear()}-${String(t.dateObj.getMonth() + 1).padStart(2, '0')}`));
-      const allWeeks = new Set(allTx.filter(t => t.type !== 'transfer' && t.dateObj).map(t => isoWeek(t.dateObj)));
-      // multiplier converts a WEEKLY budget to the current view period
-      const weeklyMultiplier = budgetPeriodMode === 'week' ? 1
-        : budgetPeriodMode === 'month' ? 52 / 12
-          : budgetPeriodMode === 'year' ? 52
-            : allWeeks.size || 1; // all time
       allTx.filter(t => t.type === 'expense' && (budgetPeriodMode === 'all' || !budgetActivePeriod || budgetPKey(t) === budgetActivePeriod)).forEach(t => {
         const k = t.category || 'Unset';
         spend[k] = (spend[k] || 0) + Math.abs(t.amount);
         const parent = categories.find(c => (c.subs || []).includes(k));
         if (parent) spend[parent.name] = (spend[parent.name] || 0) + Math.abs(t.amount);
       });
-      return { spend, weeklyMultiplier };
+      return { spend };
     }
 
-    // Convert a budget entry to the limit for the current view period
+    // Convert a budget entry to the limit for the current view period.
+    // Uses the entry's own frequency where it matches the view (a monthly target in month view
+    // is used as-is), so this agrees with budgetMonthly() used by the insights section.
     function budgetLimit(cat) {
       const e = budgetEntry(cat);
-      const wk = e.weekly || (e.monthly ? e.monthly * 12 / 52 : null);
-      if (!wk) return null;
-      const { weeklyMultiplier } = getBudgetSpend();
-      return wk * weeklyMultiplier;
+      if (!e.weekly && !e.monthly) return null;
+      if (budgetPeriodMode === 'week') return budgetWeekly(cat);
+      if (budgetPeriodMode === 'month') return budgetMonthly(cat);
+      if (budgetPeriodMode === 'year') return budgetMonthly(cat) * 12;
+      // all time: weekly limit × number of weeks that have data
+      const weeks = new Set(allTx.filter(t => t.type !== 'transfer' && t.dateObj).map(t => isoWeek(t.dateObj))).size || 1;
+      return budgetWeekly(cat) * weeks;
     }
 
     function renderBudgetCatSel() {
       const sel = document.getElementById('budgetCatSel');
       const cats = [];
       categories.forEach(c => { cats.push({ name: c.name, indent: false }); (c.subs || []).forEach(s => cats.push({ name: s, indent: true })); });
-      sel.innerHTML = cats.map(({ name, indent }) => `<option value="${name}">${indent ? '\u00a0\u00a0' : ''} ${name}</option>`).join('');
+      sel.innerHTML = cats.map(({ name, indent }) => `<option value="${esc(name)}">${indent ? '\u00a0\u00a0' : ''} ${esc(name)}</option>`).join('');
     }
 
     function renderBudgetList() {
@@ -4832,7 +4872,7 @@
         return `<div class="budget-item">
       <div class="budget-header">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="budget-name">${cat}</span>
+          <span class="budget-name">${esc(cat)}</span>
           <span style="width:8px;height:8px;border-radius:50%;background:${getCatColor(cat)};display:inline-block;flex-shrink:0;"></span>
           <span style="font-size:11px;color:var(--text4);">${freqLabel}</span>
           ${over ? '<span style="font-size:11px;background:var(--exp-badge-bg);color:#D85A30;padding:1px 6px;border-radius:99px;">⚠ Over</span>' : near ? '<span style="font-size:11px;background:#FEF6E9;color:#BA7517;padding:1px 6px;border-radius:99px;">Near limit</span>' : ''}
@@ -4842,22 +4882,22 @@
             <span style="color:${barColor};font-weight:600">${fmt(used)}</span>
             <span style="color:var(--text4)"> / ${fmt(limit)}</span>
           </span>
-          <button class="btn btn-xs" onclick="toggleBudgetEdit(this,'${cat}')" data-cat="${cat}">Edit</button>
-          <button class="btn btn-xs btn-danger del-budget" data-cat="${cat}">Remove</button>
+          <button class="btn btn-xs edit-budget">Edit</button>
+          <button class="btn btn-xs btn-danger del-budget" data-cat="${esc(cat)}">Remove</button>
         </div>
       </div>
       <div class="budget-bar-track"><div class="budget-bar-fill" style="width:${Math.min(100, pct)}%;background:${barColor};"></div></div>
       <div class="budget-pct" style="color:${barColor}">${over ? `⚠ ${fmt(used - limit)} over (${pct}%)` : pct === 0 ? 'No spending recorded' : `${pct}% used — ${fmt(limit - used)} remaining`}</div>
-      <div class="budget-edit-row" id="edit-row-${cat.replace(/[^a-z0-9]/gi, '_')}" style="display:none;">
+      <div class="budget-edit-row" style="display:none;">
         <span style="font-size:12px;color:var(--text3);">Update:</span>
-        <select class="edit-freq-sel" data-cat="${cat}">
-          <option value="weekly"${e.weekly ? ' selected' : ''}>Weekly</option>
+        <select class="edit-freq-sel">
+          <option value="weekly"${!e.monthly ? ' selected' : ''}>Weekly</option>
           <option value="monthly"${e.monthly ? ' selected' : ''}>Monthly</option>
         </select>
-        <input type="number" class="edit-amt-inp" data-cat="${cat}" placeholder="Amount" min="0" step="10"
+        <input type="number" class="edit-amt-inp" placeholder="Amount" min="0" step="10"
           value="${e.monthly || e.weekly || ''}">
-        <button class="btn btn-primary btn-xs save-budget-edit" data-cat="${cat}">Save</button>
-        <button class="btn btn-xs cancel-budget-edit" data-cat="${cat}">Cancel</button>
+        <button class="btn btn-primary btn-xs save-budget-edit" data-cat="${esc(cat)}">Save</button>
+        <button class="btn btn-xs cancel-budget-edit">Cancel</button>
       </div>
     </div>`;
       }).join('');
@@ -4870,8 +4910,9 @@
       wrap.querySelectorAll('.save-budget-edit').forEach(btn => {
         btn.onclick = () => {
           const cat = btn.dataset.cat;
-          const freq = wrap.querySelector(`.edit-freq-sel[data-cat="${cat}"]`).value;
-          const amt = parseFloat(wrap.querySelector(`.edit-amt-inp[data-cat="${cat}"]`).value);
+          const row = btn.closest('.budget-edit-row');
+          const freq = row.querySelector('.edit-freq-sel').value;
+          const amt = parseFloat(row.querySelector('.edit-amt-inp').value);
           if (isNaN(amt) || amt <= 0) { alert('Enter a valid amount.'); return; }
           const existing = budgetEntry(cat);
           if (freq === 'weekly') budgets[cat] = { weekly: amt, monthly: existing.monthly };
@@ -4880,20 +4921,20 @@
         };
       });
 
-      // Cancel edit
+      // Open / cancel edit
+      wrap.querySelectorAll('.edit-budget').forEach(btn => btn.onclick = () => toggleBudgetEdit(btn));
       wrap.querySelectorAll('.cancel-budget-edit').forEach(btn => {
         btn.onclick = () => {
-          const id = 'edit-row-' + btn.dataset.cat.replace(/[^a-z0-9]/gi, '_');
-          const row = document.getElementById(id);
-          if (row) row.style.display = 'none';
+          const item = btn.closest('.budget-item');
+          item.querySelector('.budget-edit-row').style.display = 'none';
+          item.querySelector('.edit-budget').textContent = 'Edit';
         };
       });
     }
 
     // Toggle edit row visibility
-    function toggleBudgetEdit(btn, cat) {
-      const id = 'edit-row-' + cat.replace(/[^a-z0-9]/gi, '_');
-      const row = document.getElementById(id);
+    function toggleBudgetEdit(btn) {
+      const row = btn.closest('.budget-item')?.querySelector('.budget-edit-row');
       if (!row) return;
       const open = row.style.display === 'none' || row.style.display === '';
       row.style.display = open ? 'flex' : 'none';
@@ -5043,7 +5084,7 @@
       const sel = document.getElementById('budgetInsightCatSel');
       if (sel) {
         const prev = sel.value;
-        sel.innerHTML = cats.map(c => `<option value="${c}"${c === prev ? ' selected' : ''}>${c}</option>`).join('');
+        sel.innerHTML = cats.map(c => `<option value="${esc(c)}"${c === prev ? ' selected' : ''}>${esc(c)}</option>`).join('');
         if (!sel.value && cats.length) sel.value = cats[0];
         sel.onchange = () => buildBudgetInsightChart(catMonthSpend, monthKeys);
       }
@@ -5152,7 +5193,7 @@
       const cf = document.getElementById('budgetTxCatFilter');
       if (cf) {
         const prev = cf.value;
-        cf.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option value="${c}"${c === prev ? ' selected' : ''}>${c}</option>`).join('');
+        cf.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option value="${esc(c)}"${c === prev ? ' selected' : ''}>${esc(c)}</option>`).join('');
       }
 
       const count = document.getElementById('budgetTxCount');
@@ -5169,8 +5210,8 @@
         ? slice.map(t => `<tr>
         <td style="color:var(--text3);font-size:12px">${fmtDate(t)}</td>
         <td><span class="acct-dot" style="background:${acctColor(t.account)}"></span>${acctLabel(t.account)}</td>
-        <td title="${t.combined}">${t.combined || '—'}</td>
-        <td style="color:var(--text2);font-size:12px">${t.category || '—'}</td>
+        <td title="${esc(t.combined)}">${esc(t.combined) || '—'}</td>
+        <td style="color:var(--text2);font-size:12px">${esc(t.category) || '—'}</td>
         <td><span class="badge badge-${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? 'Income' : 'Expense'}</span></td>
         <td style="text-align:right" class="${t.type === 'income' ? 'amount-inc' : 'amount-exp'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td>
       </tr>`).join('')
@@ -5275,7 +5316,7 @@
         const ac = annualCost(g);
         return `<div class="rec-item">
       <span class="rec-badge">${g.freq}</span>
-      <span class="rec-payee" title="${g.payee}">${g.payee}</span>
+      <span class="rec-payee" title="${esc(g.payee)}">${esc(g.payee)}</span>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;">
         <span class="rec-meta">${g.txs.length}× · ~${fmt(g.avgAmt)}</span>
         ${ac ? `<span style="font-size:11px;color:#888">${fmt(ac)}/yr</span>` : ''}
@@ -5317,8 +5358,8 @@
     <div class="gs-result">
       <span class="gs-date">${t.date || '—'}</span>
       <span class="acct-dot" style="background:${acctColor(t.account)}" title="${(ACCOUNTS.find(a => a.id === t.account) || { label: t.account }).label}"></span>
-      <span class="gs-payee" title="${t.combined}">${t.combined || '—'}</span>
-      ${t.category ? `<span class="gs-cat" style="background:${getCatColor(t.category)}22;color:${getCatColor(t.category)}">${t.category}</span>` : ''}
+      <span class="gs-payee" title="${esc(t.combined)}">${esc(t.combined) || '—'}</span>
+      ${t.category ? `<span class="gs-cat" style="background:${getCatColor(t.category)}22;color:${getCatColor(t.category)}">${esc(t.category)}</span>` : ''}
       <span class="gs-amt ${t.type === 'income' ? 'amount-inc' : t.type === 'expense' ? 'amount-exp' : ''}">${t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}${fmt(t.amount)}</span>
     </div>`).join('');
     }
