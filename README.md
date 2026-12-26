@@ -66,10 +66,10 @@ This app lets you:
 ### 7. Category and rule management
 - Create, rename and delete main categories and subcategories (renames carry through to transactions, rules and budgets)
 - Assign colors to categories
-- Add auto-categorisation rules using keywords; card and reference numbers are ignored when matching
+- Add auto-categorisation rules using keywords; the whole keyword must appear in the payee / memo, so sharing one word (such as a city) is not enough
 - Picking a category for a transaction creates a rule for that payee and updates its other transactions
 - Categories you pick by hand are never overwritten by rules
-- "Tidy rules" strips reference numbers and removes duplicate keywords
+- "Tidy rules" removes duplicate keywords
 
 ### 8. Backup and restore
 - Export all categories, rules, transfer keywords, budgets, and saved transactions to an encrypted backup file (AES-256-GCM, key derived with PBKDF2-SHA256, 600,000 iterations and a random salt)

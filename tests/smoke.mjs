@@ -83,6 +83,7 @@ try {
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
 
   await send('Emulation.setDeviceMetricsOverride', { width: +(process.env.SMOKE_WIDTH || 1280), height: +(process.env.SMOKE_HEIGHT || 900), deviceScaleFactor: 1, mobile: false });
+  const resize = async (width, height = 900) => { await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(100); };
   // optional: SMOKE_STEPS=other-steps.mjs, SMOKE_SHOTS=dir (steps can call shot('name') to save a PNG)
   const shot = async name => {
     if (!process.env.SMOKE_SHOTS) return;
@@ -90,7 +91,7 @@ try {
     writeFileSync(join(process.env.SMOKE_SHOTS, name + '.png'), Buffer.from(data, 'base64'));
   };
   const { steps } = await import(pathToFileURL(resolve(process.env.SMOKE_STEPS || join(root, 'tests', 'smoke-steps.mjs'))).href);
-  await steps({ step, load, evaluate, sleep, shot });
+  await steps({ step, load, evaluate, sleep, shot, resize });
 } catch (e) {
   console.log('  FAIL harness', e.message); process.exitCode = 1;
 } finally {

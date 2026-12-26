@@ -54,18 +54,17 @@ function renderAll() {
     applyState({});
   }
   rebuildAllTx();  // populate allTx + accountData from savedTxMap on every page load
-  // One-time repair (v3): earlier versions saved shortened keywords such as "pmt to fc" that sent
-  // unrelated payments to one category. Make the rules match the hand-picked categories.
-  if (!localStorage.getItem('bt_rules_v3')) {
+  // One-time repair (v4): earlier versions matched rules on shared words once numbers were ignored, so one
+  // "... AUCKLAND ..." hand-pick could pull in every Auckland payment. Undo that and tighten the rules.
+  if (!localStorage.getItem('bt_rules_v4')) {
     try {
-      const fix = repairRules();
-      localStorage.setItem('bt_rules_v3', '1');
-      if (fix.added || fix.removed.length) {
-        saveState();
-        toast(`Rules updated to match the categories you picked by hand`
-          + (fix.removed.length ? ` (removed too-broad: ${fix.removed.map(k => `"${k}"`).join(', ')})` : '')
-          + '. Use "Re-apply rules" to re-check other transactions.',
-          { duration: 15000, action: { label: 'Re-apply rules', fn: () => { document.querySelector('.nav-btn[data-page="categories"]').click(); document.getElementById('reapplyRulesBtn').click(); } } });
+      const fix = fixLooseMatches();
+      localStorage.setItem('bt_rules_v4', '1');
+      if (fix.added || fix.removed.length || fix.changed) saveState();
+      if (fix.removed.length || fix.changed) {
+        toast(`Rules now need the full keyword to match. ${fix.changed} transaction${fix.changed !== 1 ? 's' : ''} matched only on common words and ${fix.changed !== 1 ? 'were' : 'was'} corrected; any left without a category are in Transactions → Needs a category.`
+          + (fix.removed.length ? ` Too-broad keywords removed: ${fix.removed.map(k => `"${k}"`).join(', ')}.` : ''),
+          { duration: 30000, action: { label: 'Undo', fn: () => { fix.undo(); saveState(); renderRules(); PAGE_RENDER[currentPage]?.(); } } });
       }
     } catch (e) { console.warn('Rule repair failed', e); }
   }

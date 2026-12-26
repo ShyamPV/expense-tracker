@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════
 function renderColorPicker() {
   document.getElementById('colorPick').innerHTML = CAT_COLORS.map(c => `
-<span class="color-swatch${c === selectedColor ? ' selected' : ''}" style="background:${c}" data-c="${c}" role="button" tabindex="0" aria-label="Colour ${c}"></span>`).join('');
+<button type="button" class="color-swatch${c === selectedColor ? ' selected' : ''}" style="background:${c}" data-c="${c}" aria-pressed="${c === selectedColor}" aria-label="Colour ${c}"></button>`).join('');
   document.querySelectorAll('.color-swatch').forEach(s => s.onclick = () => { selectedColor = s.dataset.c; renderColorPicker(); });
 }
 function renderCatTags() { renderCatTree(); } // alias kept for compat
@@ -27,19 +27,21 @@ function renderCatTree() {
   <div class="cat-tree-header" data-ci="${i}" role="button" tabindex="0" aria-expanded="${open}">
     <span class="cat-tree-dot" style="background:${c.color}"></span>
     <span class="cat-tree-name">${esc(c.name)}</span>
-    <span class="cat-tree-count">${subs.length} sub${subs.length !== 1 ? 's' : ''}</span>
-    <button class="btn btn-xs rename-cat-btn" data-ci="${i}" style="margin-left:4px">Rename</button>
-    <button class="btn btn-xs btn-danger del-cat-btn" data-ci="${i}">Delete</button>
+    <span class="cat-tree-count">${subs.length ? `${subs.length} subcategor${subs.length !== 1 ? 'ies' : 'y'}` : ''}</span>
     <span class="cat-tree-chevron${open ? ' open' : ''}">${icon('chevron-right', { size: 16 })}</span>
   </div>
   <div class="cat-tree-body${open ? ' open' : ''}" id="cat-body-${i}">
     <div class="sub-list">
       ${subs.map((s, si) => `<span class="sub-chip"><button class="sub-chip-name" data-ci="${i}" data-si="${si}" title="Rename">${esc(s)}</button><button class="sub-chip-del" data-ci="${i}" data-si="${si}" aria-label="Delete ${esc(s)}">${icon('x', { size: 13 })}</button></span>`).join('')}
-      ${!subs.length ? '<span style="font-size:12px;color:var(--text4);font-style:italic">No subcategories yet</span>' : ''}
+      ${!subs.length ? '<span class="empty-note">No subcategories yet</span>' : ''}
     </div>
     <div class="sub-add-row">
-      <input type="text" class="sub-input" data-ci="${i}" placeholder="Add subcategory…">
-      <button class="btn btn-primary btn-xs sub-add-btn" data-ci="${i}">Add</button>
+      <input type="text" class="sub-input" data-ci="${i}" placeholder="Add subcategory" aria-label="New subcategory of ${esc(c.name)}">
+      <button class="btn btn-sm sub-add-btn" data-ci="${i}">Add</button>
+    </div>
+    <div class="item-actions">
+      <button class="btn btn-xs rename-cat-btn" data-ci="${i}">Rename category</button>
+      <button class="btn btn-xs btn-danger del-cat-btn" data-ci="${i}">Delete category</button>
     </div>
   </div>
 </div>`;
@@ -170,28 +172,65 @@ function buildCatOpts() { return `<option value="">— unset —</option>` + cat
 // ═══════════════════════════════════════════════════════
 // RULES
 // ═══════════════════════════════════════════════════════
+const openRulePanels = new Set(); // categories whose rule is expanded
+let ruleSearch = '';
+
 function renderRules() {
-  const tbody = document.getElementById('rulesBody');
+  const wrap = document.getElementById('rulesList');
+  document.getElementById('ruleSearch').hidden = !rules.length;
   if (!rules.length) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text4);font-size:13px">No rules yet — assign a category to any transaction to auto-create one.</td></tr>`;
+    wrap.innerHTML = '<p class="empty-note">No rules yet. Pick a category for any transaction to create one.</p>';
     return;
   }
   // "Matched" = transactions this rule actually decides (the most specific matching keyword wins)
   const wins = rules.map(() => 0);
   allTx.forEach(t => { if (t.type === 'transfer') return; const i = bestRuleIndex(rules, t.combined); if (i >= 0) wins[i]++; });
-  tbody.innerHTML = rules.map((r, ri) => `<tr>
-<td>${r.keywords.map((k, ki) => `<span class="kw-tag">${esc(k)}<button data-ri="${ri}" data-ki="${ki}" aria-label="Remove keyword">${icon('x', { size: 13 })}</button></span>`).join('')}</td>
-<td><span style="display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500;background:${getCatColor(r.category)}22;color:${getCatColor(r.category)}">${esc(r.category)}</span></td>
-<td style="color:var(--text3)">${wins[ri]}</td>
-<td style="text-align:right"><button class="btn btn-sm btn-danger del-rule" data-ri="${ri}">Delete</button></td>
-</tr>`).join('');
-  tbody.querySelectorAll('button[data-ri][data-ki]').forEach(btn => btn.onclick = () => {
-    rules[+btn.dataset.ri].keywords.splice(+btn.dataset.ki, 1);
-    if (!rules[+btn.dataset.ri].keywords.length) rules.splice(+btn.dataset.ri, 1);
-    saveState(); renderRules();
+  // Searching opens the matching rules and shows only the matching keywords (all of them if the category matches).
+  const shown = rules.map((r, ri) => ({
+    r, ri, kws: r.keywords.map((k, ki) => ({ k, ki })).filter(({ k }) => !ruleSearch || r.category.toLowerCase().includes(ruleSearch) || String(k).toLowerCase().includes(ruleSearch)),
+  })).filter(x => x.kws.length).sort((a, b) => a.r.category.localeCompare(b.r.category));
+  wrap.innerHTML = shown.map(({ r, ri, kws }) => {
+    const open = !!ruleSearch || openRulePanels.has(r.category), n = r.keywords.length;
+    return `<div class="cat-tree-item">
+  <div class="cat-tree-header" data-ri="${ri}" role="button" tabindex="0" aria-expanded="${open}">
+    <span class="cat-tree-dot" style="background:${getCatColor(r.category)}"></span>
+    <span class="cat-tree-name">${esc(r.category)}</span>
+    <span class="cat-tree-count" title="${n} keyword${n !== 1 ? 's' : ''}, deciding ${wins[ri]} transaction${wins[ri] !== 1 ? 's' : ''}">${n} keyword${n !== 1 ? 's' : ''} · ${wins[ri]} matched</span>
+    <span class="cat-tree-chevron${open ? ' open' : ''}">${icon('chevron-right', { size: 16 })}</span>
+  </div>
+  <div class="cat-tree-body${open ? ' open' : ''}">${!open ? '' : `
+    <ul class="kw-list">${kws.map(({ k, ki }) => `<li><span class="kw-text">${esc(k)}</span><button class="sub-chip-del del-kw" data-ri="${ri}" data-ki="${ki}" aria-label="Remove keyword ${esc(k)}">${icon('x', { size: 14 })}</button></li>`).join('')}</ul>
+    <div class="item-actions"><button class="btn btn-xs btn-danger del-rule" data-ri="${ri}">Delete rule</button></div>`}
+  </div>
+</div>`;
+  }).join('') || '<p class="empty-note">No rules match your search.</p>';
+
+  wrap.querySelectorAll('.cat-tree-header').forEach(hdr => {
+    hdr.onclick = () => {
+      if (ruleSearch) return; // every match is already open
+      const name = rules[+hdr.dataset.ri].category;
+      if (!openRulePanels.delete(name)) openRulePanels.add(name);
+      renderRules();
+      wrap.querySelector(`.cat-tree-header[data-ri="${hdr.dataset.ri}"]`)?.focus();
+    };
+    hdr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hdr.click(); } };
   });
-  tbody.querySelectorAll('.del-rule').forEach(btn => btn.onclick = () => { rules.splice(+btn.dataset.ri, 1); saveState(); renderRules(); });
+  // Both removals can be undone; transactions keep the category they already have.
+  const change = (message, fn) => {
+    const before = structuredClone(rules);
+    fn(); saveState(); renderRules();
+    toast(message, { action: { label: 'Undo', fn: () => { rules = before; saveState(); renderRules(); } } });
+  };
+  wrap.querySelectorAll('.del-kw').forEach(btn => btn.onclick = () => {
+    const ri = +btn.dataset.ri, r = rules[ri], k = r.keywords[+btn.dataset.ki];
+    change(`Removed "${k}" from ${r.category}.`, () => { r.keywords.splice(+btn.dataset.ki, 1); if (!r.keywords.length) rules.splice(ri, 1); });
+  });
+  wrap.querySelectorAll('.del-rule').forEach(btn => btn.onclick = () => {
+    const ri = +btn.dataset.ri;
+    change(`Deleted the ${rules[ri].category} rule.`, () => rules.splice(ri, 1));
+  });
 }
+document.getElementById('ruleSearch').oninput = e => { ruleSearch = e.target.value.trim().toLowerCase(); renderRules(); };
 
 // Re-run rules over every transaction except transfers and ones categorised by hand.
 // dryRun: just count what would change.
@@ -199,8 +238,8 @@ function reapplyRules(dryRun = false) {
   let changed = 0;
   allTx.forEach(t => {
     if (t.type === 'transfer' || t.manual) return;
-    const c = applyCategoryRules(t);
-    if (c !== t.category) { changed++; if (!dryRun) t.category = c; }
+    const c = cleanCategoryFor(t);
+    if (c !== (t.category || '')) { changed++; if (!dryRun) t.category = c; }
   });
   return changed;
 }
@@ -215,7 +254,7 @@ document.getElementById('reapplyRulesBtn').onclick = async () => {
   const ok = await confirmDialog({
     title: 'Re-apply rules?',
     message: (ruleNote ? ruleNote + '\n' : '')
-      + `${n} transaction${n !== 1 ? 's' : ''} will get the category their best-matching rule gives.\nCategories you picked by hand are not changed.`,
+      + `${n} transaction${n !== 1 ? 's' : ''} will change: each gets the category of its best-matching rule, or none if only a few words matched.\nCategories you picked by hand are not changed.`,
     confirmLabel: n ? `Update ${n}` : 'Update rules',
   });
   if (!ok) { rules = before; return; }

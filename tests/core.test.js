@@ -48,7 +48,7 @@ test('esc', () => {
   assert.equal(C.esc(null), '');
 });
 
-test('keyword matching ignores reference numbers but keeps old substring behaviour', () => {
+test('old loose matching (used only for clean-up) ignores reference numbers but keeps old substring behaviour', () => {
   assert.ok(C.keywordMatches('countdown', 'COUNTDOWN AUCKLAND 4829'));
   assert.ok(C.keywordMatches('countdown auckland 4829 card 1234', 'COUNTDOWN AUCKLAND 5521 CARD 9876'));
   assert.ok(C.keywordMatches('7-eleven', '7-ELEVEN PONSONBY'));
@@ -81,14 +81,18 @@ test('bestRuleIndex: "PMT TO FC" payments to different places keep their own cat
   assert.equal(C.bestRuleIndex(rules, 'PMT TO FC 06-0101-0999999-00 GYM'), -1);
 });
 
-test('bestRuleIndex: near-matches (numbers ignored) only count when they agree', () => {
-  const agree = [{ category: 'Fuel', keywords: ['z energy 4821'] }];
-  assert.equal(C.bestRuleIndex(agree, 'Z ENERGY 9911'), 0);
-  const disagree = [
-    { category: 'Personal', keywords: ['pmt to fc 12-3456-0789012-00'] },
-    { category: 'Power', keywords: ['pmt to fc 02-0500-0111222-00'] },
-  ];
-  assert.equal(C.bestRuleIndex(disagree, 'PMT TO FC 06-0101-0999999-00'), -1);
+test('bestRuleIndex: the whole keyword must be in the description, not just shared words', () => {
+  const rules = [{ category: 'Cinema', keywords: ['4829 auckland 1177', 'event cinemas auckland 4829'] }];
+  assert.equal(C.bestRuleIndex(rules, 'EVENT CINEMAS AUCKLAND 4829 Card 1234'), 0);
+  assert.equal(C.bestRuleIndex(rules, 'PAK N SAVE AUCKLAND 5521'), -1);
+  assert.equal(C.bestRuleIndex(rules, 'EVENT CINEMAS AUCKLAND 5521'), -1);
+});
+
+test('isShortenedKeyword spots keywords saved without their numbers', () => {
+  const tx = { payee: '4829 AUCKLAND 1177', combined: '4829 AUCKLAND 1177 Card 1234' };
+  assert.ok(C.isShortenedKeyword('auckland', tx));
+  assert.ok(!C.isShortenedKeyword('4829 auckland 1177 card 1234', tx));
+  assert.ok(!C.isShortenedKeyword('countdown', { payee: 'COUNTDOWN', combined: 'COUNTDOWN Card 1234' }));
 });
 
 test('tidyRules removes only empty and duplicate keywords', () => {

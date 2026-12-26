@@ -6,6 +6,32 @@ function applyCategoryRules(t) {
   const i = bestRuleIndex(rules, t.combined);
   return i >= 0 ? rules[i].category : (t.category || '');
 }
+// Like applyCategoryRules, but also clears a category that the old, looser matching gave: the rule's keyword
+// (looked up in `oldRules`) shares only some words with the description and no rule really matches.
+function cleanCategoryFor(t, oldRules = rules) {
+  const i = bestRuleIndex(rules, t.combined);
+  if (i >= 0) return rules[i].category;
+  const loose = oldRules.some(r => r.category === t.category && r.keywords.some(k => keywordMatches(k, t.combined)));
+  return loose ? '' : (t.category || '');
+}
+// One-time fix for data categorised by the looser matching. Hand-picked categories are kept.
+// Returns { changed, removed: [keywords dropped], undo }.
+function fixLooseMatches() {
+  const oldRules = structuredClone(rules);
+  const picked = allTx.filter(t => t.manual && t.category && t.type !== 'transfer');
+  const removed = [];
+  oldRules.forEach(r => r.keywords.forEach(k => {
+    if (picked.some(t => t.category === r.category && isShortenedKeyword(k, t))) { removeRuleKeyword(k); removed.push(k); }
+  }));
+  const fix = repairRules(); // saves the full descriptions of hand-picked transactions instead
+  const before = allTx.filter(t => t.type !== 'transfer' && !t.manual).map(t => ({ t, category: t.category }));
+  before.forEach(b => { b.t.category = cleanCategoryFor(b.t, oldRules); });
+  const changed = before.filter(b => b.t.category !== (b.category || ''));
+  return {
+    changed: changed.length, added: fix.added, removed: [...removed, ...fix.removed],
+    undo: () => { rules = oldRules; changed.forEach(b => { b.t.category = b.category; }); },
+  };
+}
 // Put a keyword in exactly one rule (the one for `category`), creating that rule if needed.
 function setRuleKeyword(kw, category) {
   removeRuleKeyword(kw);

@@ -97,6 +97,8 @@ function parseAmount(raw) {
 }
 
 // ── Text matching for categorisation rules ───────────────
+// normText and keywordMatches are the old, looser matching. They no longer choose categories;
+// they are kept to find and undo what that matching did (see cleanCategoryFor in data.js).
 // Lower-cases and drops tokens with 2+ digits (card numbers, references, dates)
 // so "COUNTDOWN AKL 4829 15/08" and "COUNTDOWN AKL 1177 02/09" look the same.
 const normMemo = new Map();
@@ -110,7 +112,7 @@ function normText(s) {
   }
   return v;
 }
-// A rule keyword matches if it is a plain substring (old behaviour), or if it matches once
+// A keyword matches loosely if it is a plain substring (old behaviour), or if it matches once
 // reference numbers are ignored on both sides.
 function keywordMatches(kw, text) {
   const k = String(kw ?? '').toLowerCase().trim();
@@ -124,22 +126,25 @@ function keywordMatches(kw, text) {
 function exactKeywordFor(tx) { return String(tx.combined || tx.payee || '').toLowerCase().trim(); }
 
 // Which rule decides a transaction? Returns the rule index, or -1.
-//  1. Keywords found exactly in the description: the longest (most specific) wins.
-//  2. Otherwise, keywords that match once card/reference numbers are ignored — but only if they
-//     all point to the same category. If they disagree, nothing is guessed (left for you to pick).
+// The whole keyword must appear in the description; the longest (most specific) one wins.
+// Sharing only some words (e.g. "auckland") is never enough.
 function bestRuleIndex(rules, text) {
-  const raw = String(text ?? '').toLowerCase(), norm = normText(text);
+  const raw = String(text ?? '').toLowerCase();
   let best = -1, bestLen = 0;
-  const loose = [];
   rules.forEach((r, i) => r.keywords.forEach(k => {
     const kk = String(k ?? '').toLowerCase().trim();
-    if (!kk) return;
-    if (raw.includes(kk)) { if (kk.length > bestLen) { best = i; bestLen = kk.length; } }
-    else { const nk = normText(kk); if (nk && norm.includes(nk)) loose.push([i, kk.length]); }
+    if (kk && kk.length > bestLen && raw.includes(kk)) { best = i; bestLen = kk.length; }
   }));
-  if (best >= 0 || !loose.length) return best;
-  if (new Set(loose.map(([i]) => rules[i].category)).size > 1) return -1;
-  return loose.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  return best;
+}
+// Earlier versions saved hand-picked descriptions with their numbers removed ("4829 AUCKLAND 1177" → "auckland").
+// True if `kw` is such a shortened form of this transaction's payee or full description.
+function isShortenedKeyword(kw, tx) {
+  const k = String(kw ?? '').toLowerCase().trim();
+  return !!k && k !== exactKeywordFor(tx) && [tx.payee, tx.combined].some(s => {
+    const full = String(s ?? '').toLowerCase().trim();
+    return full !== k && /\d/.test(full) && full.split(/\s+/).join(' ') !== k && normText(full) === k;
+  });
 }
 
 // Remove empty and duplicate keywords (case-insensitive; the first occurrence is kept).
@@ -262,7 +267,7 @@ if (typeof module !== 'undefined') {
   module.exports = {
     fmtAxis,
     esc, fmt, isoDate, monthKey, parseDate, serialToDate, makeDate, isoWeek, parseAmount,
-    normText, keywordMatches, exactKeywordFor, bestRuleIndex, tidyRules,
+    normText, keywordMatches, exactKeywordFor, bestRuleIndex, isShortenedKeyword, tidyRules,
     findHeaderRow, makeHeaders, rowsToRecords, guessMapping, mapImportRows, assignFingerprints,
   };
 }
