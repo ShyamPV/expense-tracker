@@ -87,7 +87,7 @@ function expectedBills(until) {
     recurring.add(k);
     if (!dashCatMatch(last.category)) return;
     for (let d = step[freq](last.dateObj); d <= until; d = step[freq](d)) {
-      if (d > latest) bills.push({ date: d, key: isoDate(d), payee: last.payee || last.combined, amount: avg, category: last.category });
+      if (d > latest) bills.push({ date: d, key: isoDate(d), payee: last.combined, amount: avg, category: last.category });
     }
   });
   bills.sort((a, b) => a.date - b.date || b.amount - a.amount);
@@ -135,7 +135,7 @@ function buildMonthCalendar() {
     // bills as capsules: solid = a recurring bill paid that day, dashed = expected
     const paid = e && cal.kind === 'days' ? e.txs.filter(isBill) : [];
     const caps = [
-      ...paid.map(t => `<span class="cal-bill paid" style="--c:${getCatColor(t.category || 'Unset')}" title="Paid: ${esc(t.payee || t.combined)} ${fmt(t.amount)}"><span class="cal-bill-name">${esc(t.payee || t.combined)}</span> ${fmtShort(Math.abs(t.amount))}</span>`),
+      ...paid.map(t => `<span class="cal-bill paid" style="--c:${getCatColor(t.category || 'Unset')}" title="Paid: ${esc(t.combined)} ${fmt(t.amount)}"><span class="cal-bill-name">${esc(t.combined)}</span> ${fmtShort(Math.abs(t.amount))}</span>`),
       ...due.map(b => `<span class="cal-bill" style="--c:${getCatColor(b.category)}" title="Expected: ${esc(b.payee)} ~${fmt(b.amount)}"><span class="cal-bill-name">${esc(b.payee)}</span> ~${fmtShort(b.amount)}</span>`),
     ];
     const segs = e ? [...e.cats.entries()].sort((a, b) => b[1] - a[1]) : [];
@@ -184,7 +184,7 @@ function renderCalDay(days, billsBy, kind) {
   <button type="button" class="icon-btn" id="calDayClose" aria-label="Close day">${icon('x', { size: 16 })}</button></div>
   <ul class="day-list">${shown.map(t => `<li>
     <span class="dot" style="background:${getCatColor(t.category || 'Unset')}"></span>
-    <span class="day-payee" title="${esc(t.combined)}">${esc(t.payee || t.combined)}</span>
+    <span class="day-payee">${esc(t.combined || t.payee)}</span>
     <span class="day-cat">${esc(t.category || 'Unset')}</span>
     <span class="day-amt ${t.type === 'income' ? 'amount-inc' : 'amount-exp'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</span></li>`).join('')}
   ${due.map(b => `<li class="expected">

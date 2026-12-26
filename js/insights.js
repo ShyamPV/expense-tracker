@@ -444,7 +444,7 @@ function buildTopPayees() {
   wrap.innerHTML = sorted.map((p, i) => `
 <div style="min-width:0">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-    <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${esc(p.payee)}">${esc(p.payee)}</span>
+    <span style="font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;flex:1">${esc(p.payee)}</span>
     <span style="font-size:12px;color:var(--text3);white-space:nowrap">${p.count}×</span>
     <span style="font-size:13px;font-weight:500;color:var(--neg);white-space:nowrap">${fmt(p.amount)}</span>
   </div>

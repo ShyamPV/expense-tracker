@@ -312,6 +312,41 @@ export async function steps({ step, load, sleep, resize }) {
   }
   await resize(1280);
   await step('compare months clean-up', `['cm1', 'cm2', 'cm3', 'cm4'].forEach(i => { delete savedTxMap[i]; }); cmpPicked.month = []; cmpPicked.year = []; openCmpCats.clear(); rebuildAllTx(); refreshInsights(); return cmpPicked.month`);
+  // payee and memo are always shown whole: every character present, nothing clipped
+  await step('long memo data', `
+    window.LONG = 'COUNTDOWN AUCKLAND  CENTRAL ' + 'REF1234567890'.repeat(6) + ' Card 1234   particulars and a long memo that must stay whole END';
+    ['06', '07', '08'].forEach((m, i) => { savedTxMap['lm' + i] = { id: 'lm' + i, account: 'cheque', date: '2027-' + m + '-10', payee: 'COUNTDOWN', memo: LONG.slice(10), combined: LONG, amount: -50, fp: 'lm' + i, category: 'Fuel' }; });
+    rebuildAllTx(); T.nav('dashboard'); return LONG.length`);
+  for (const width of [390, 768, 1280]) {
+    await resize(width);
+    await step('full payee and memo everywhere at ' + width + 'px', `
+      const seen = [];
+      const check = (sel, need = true) => {
+        const els = [...document.querySelectorAll(sel)].filter(e => e.textContent.includes('COUNTDOWN AUCKLAND') && e.getClientRects().length);
+        if (need && !els.length) throw new Error('not shown: ' + sel);
+        els.forEach(e => {
+          if (!e.textContent.includes(LONG)) throw new Error('text changed: ' + sel);
+          const cs = getComputedStyle(e);
+          if (cs.textOverflow === 'ellipsis' || cs.whiteSpace !== 'pre-wrap' || e.scrollWidth > e.clientWidth + 1 && cs.display !== 'inline') throw new Error('clipped: ' + sel);
+          for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+            if (getComputedStyle(p).overflowX === 'hidden' && e.getBoundingClientRect().right > p.getBoundingClientRect().right + 1) throw new Error('cut by ' + p.className + ': ' + sel);
+          }
+        });
+        seen.push(sel + ' ' + els.length);
+      };
+      T.nav('dashboard'); document.querySelector('.period-tab[data-period="month"], #periodTabs [data-mode="month"]')?.click();
+      jumpToDay('2027-08-10');
+      check('#calDay .day-payee'); check('.cal-bill-name', innerWidth > 700); check('#sideBills .side-name'); check('#page-dashboard .tx-table td:nth-child(3)', false);
+      T.nav('transactions'); const q = document.getElementById('txSearch'); q.value = 'countdown auckland'; q.dispatchEvent(new Event('input')); await T.sleep(250);
+      check('#txBody td:nth-child(3)'); q.value = ''; q.dispatchEvent(new Event('input'));
+      T.nav('recurring'); document.getElementById('detectRecurringBtn').click(); check('.rec-payee');
+      const g = document.getElementById('globalSearch'); g.value = 'countdown auckland'; g.dispatchEvent(new Event('input')); check('.gs-payee', false); g.value = ''; g.dispatchEvent(new Event('input'));
+      T.nav('insights'); check('#topPayeesList span');
+      if (document.documentElement.scrollWidth > innerWidth) throw new Error('page scrolls sideways');
+      return seen`);
+  }
+  await resize(1280);
+  await step('long memo clean-up', `['lm0', 'lm1', 'lm2'].forEach(i => { delete savedTxMap[i]; }); calSelected = null; rebuildAllTx(); T.nav('dashboard'); refreshDashboard(); return true`);
   await step('delete transaction then undo', `
     T.nav('transactions'); document.getElementById('txSearch').value = ''; document.getElementById('txSearch').dispatchEvent(new Event('input'));
     const before = allTx.length;
