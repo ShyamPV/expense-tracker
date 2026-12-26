@@ -149,12 +149,31 @@ export async function steps({ step, load, sleep }) {
     const c = id => txById.get(id).category;
     if (c('pmt1') !== 'Personal' || c('pmt2') !== 'Lawyer' || c('pmt3') !== 'Power' || c('pmt4') !== 'Lawyer') throw new Error([1,2,3,4].map(i => c('pmt' + i)).join());
     return T.lastToast()`);
+  await step('picking Transfer adds a keyword, marks matches and future imports; undo restores', `
+    const mk = (id, memo, category, manual) => ({ id, fp: id, account: 'cheque', date: '2026-11-1' + id.slice(-1), payee: 'MOVE MONEY', memo, combined: 'MOVE MONEY ' + memo, amount: -50, category, manual });
+    [mk('mv1', 'KIWISAVE', '', false), mk('mv2', 'KIWISAVE', 'Personal', true), mk('mv3', 'OTHER', '', false)].forEach(t => { savedTxMap[t.fp] = t; });
+    rebuildAllTx(); T.nav('transactions');
+    const s = document.getElementById('txSearch'); s.value = 'move money'; s.dispatchEvent(new Event('input'));
+    const types = () => ['mv1', 'mv2', 'mv3'].map(i => txById.get(i).type).join();
+    const pick = () => { const sel = document.querySelector('#txBody .cat-sel[data-id="mv1"]'); sel.value = 'Transfer'; sel.dispatchEvent(new Event('change')); };
+    const count = xferKeywords.length;
+    pick();
+    if (types() !== 'transfer,transfer,expense' || !document.getElementById('xferTagsWrap').textContent.includes('move money kiwisave')) throw new Error(types());
+    if (document.querySelector('#txBody .cat-sel[data-id="mv1"]').value !== 'Transfer') throw new Error('select is blank');
+    const msg = T.lastToast();
+    [...document.querySelectorAll('#toastHost .toast-action')].pop().click();
+    const b = txById.get('mv2');
+    if (types() !== 'expense,expense,expense' || b.category !== 'Personal' || !b.manual || xferKeywords.length !== count) throw new Error('undo: ' + types() + b.category);
+    pick();
+    await T.importFile('later.csv', 'Date,Payee,Memo,Amount\\n20/12/2026,Move Money,Kiwisave,-70\\n');
+    if (allTx.find(t => t.amount === -70 && t.payee === 'Move Money').type !== 'transfer') throw new Error('later import not a transfer');
+    return msg`);
   await step('delete transaction then undo', `
     T.nav('transactions'); document.getElementById('txSearch').value = ''; document.getElementById('txSearch').dispatchEvent(new Event('input'));
     const before = allTx.length;
     document.querySelector('#txBody .del-tx-btn').click();
     if (allTx.length !== before - 1) throw new Error('not deleted');
-    document.querySelector('#toastHost .toast-action').click();
+    [...document.querySelectorAll('#toastHost .toast-action')].pop().click();
     if (allTx.length !== before) throw new Error('not restored');
     return before`);
   await step('budget page renders with edit + remove/undo', `

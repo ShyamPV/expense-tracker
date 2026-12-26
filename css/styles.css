@@ -2278,6 +2278,9 @@ html.dark .upload-slot.loaded { background: #242427; }
 .kw-tag button:hover { background: var(--fill-2); color: var(--label); }
 .hint-box { border-left: 0; border-radius: 14px; background: var(--hint-bg); color: var(--label); font-size: 14px; padding: 12px 14px; margin-bottom: 16px; }
 .info-box { background: none; padding: 0; margin-bottom: 10px; font-size: 14px; color: var(--label-2); line-height: 1.5; border-radius: 0; }
+.how-to { margin: 0; padding-left: 22px; display: grid; gap: 10px; max-width: 80ch; font-size: 14px; line-height: 1.5; color: var(--label-2); }
+.how-to li::marker { font-weight: 600; color: var(--label); }
+.how-to strong { font-weight: 600; color: var(--label); }
 .settings-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 
 /* ── Categories ───────────────────────────────────────────────── */
