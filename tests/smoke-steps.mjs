@@ -51,7 +51,7 @@ const DEBIT_CREDIT_CSV = `Transaction Date,Description,Debit,Credit,Balance
 2 Sep 2026,REFUND,,10.00,110
 `;
 
-export async function steps({ step, load, sleep }) {
+export async function steps({ step, load, sleep, resize }) {
   await load();
   await step('helpers', HELPERS + 'return true');
   await step('libraries load locally; storage is IndexedDB', `return [typeof Chart, typeof XLSX, XLSX.version, Store.backend]`);
@@ -168,6 +168,75 @@ export async function steps({ step, load, sleep }) {
     await T.importFile('later.csv', 'Date,Payee,Memo,Amount\\n20/12/2026,Move Money,Kiwisave,-70\\n');
     if (allTx.find(t => t.amount === -70 && t.payee === 'Move Money').type !== 'transfer') throw new Error('later import not a transfer');
     return msg`);
+  await step('sharing only "Auckland" never sets a category; old wrong ones are cleaned up, with undo', `
+    const keep = structuredClone(rules);
+    const mk = (id, payee, category, manual) => ({ id, fp: id, account: 'cheque', date: '2026-11-2' + id.slice(-1), payee, memo: '', combined: payee, amount: -20, category, manual });
+    [mk('ak1', '4829 AUCKLAND 1177', 'Cinema', true), mk('ak2', 'PARKING AUCKLAND 5521', 'Cinema'), mk('ak3', '4829 AUCKLAND 1177', 'Cinema'), mk('ak4', 'CORNER SHOP', 'Fuel')].forEach(t => { savedTxMap[t.fp] = t; });
+    rules.push({ category: 'Cinema', keywords: ['auckland'] }); // as saved by an older version
+    rebuildAllTx();
+    const cats = () => ['ak1', 'ak2', 'ak3', 'ak4'].map(i => txById.get(i).category).join();
+    const fix = fixLooseMatches();
+    if (cats() !== 'Cinema,,Cinema,Fuel' || !fix.removed.includes('auckland')) throw new Error(cats() + JSON.stringify(fix));
+    const r = await T.importFile('ak.csv', 'Date,Payee,Memo,Amount\\n21/12/2026,Bakery Auckland 9911,,-7\\n');
+    if (allTx.find(t => t.payee.startsWith('Bakery')).category) throw new Error('import matched on Auckland');
+    fix.undo();
+    if (cats() !== 'Cinema,Cinema,Cinema,Fuel') throw new Error('undo ' + cats());
+    rules = keep; ['ak1', 'ak2', 'ak3', 'ak4'].forEach(i => { delete savedTxMap[i]; }); rebuildAllTx();
+    return fix.removed`);
+  // Categories page layout: long names and bank descriptions must never overlap, spill or be cut off
+  await step('prepare long categories and rules', `
+    window.__keep = structuredClone({ categories, rules, xferKeywords });
+    categories.push({ name: 'A very long category name that somebody might really type in', color: '#007AFF', subs: ['An equally long subcategory name for good measure', 'Unbreakablesubcategorynamewithoutanyspacesatall'] });
+    rules.push({ category: 'Cinema', keywords: ['event cinemas queen st auckland 4829 card 1234 ref 889123', 'x'.repeat(90)] },
+      { category: 'A very long category name that somebody might really type in', keywords: Array.from({ length: 30 }, (_, i) => 'pmt to fc 12-3456-0789012-00 lawyer smith and partners ' + i) });
+    xferKeywords.push('automatic payment 12-3456-0789012-00 to our joint household account ref 889123');
+    categories.forEach(c => openCatPanels.add(c.name)); rules.forEach(r => openRulePanels.add(r.category));
+    renderXferTags(); T.nav('categories'); return rules.length`);
+  for (const width of [360, 390, 768, 1100, 1280, 1920]) {
+    await resize(width);
+    for (const [page, sel] of [['categories', '.cat-tree-item, .cat-tree-header, .cat-tree-header > *, .sub-chip, .sub-chip > *, .sub-add-row > *, .item-actions > *, .kw-list > li, .kw-list > li > *, .add-cat-row > *, .rules-toolbar > *, .card-title-row > *'], ['upload', '#xferTagsWrap .kw-tag, #xferTagsWrap .kw-tag > *']]) {
+      await step(`${page} page layout at ${width}px: nothing overlaps, spills or is cut off`, `
+        T.nav('${page}'); await T.sleep(20);
+        const root = document.getElementById('page-${page}'), bad = [];
+        const name = e => (e.className?.baseVal ?? e.className ?? e.id) + ' "' + (e.textContent || e.id).trim().slice(0, 30) + '"';
+        const els = [...root.querySelectorAll('${sel}')].filter(e => e.offsetWidth && e.offsetHeight);
+        if (els.length < 5) throw new Error('page not rendered');
+        if (document.documentElement.scrollWidth > innerWidth) bad.push('page scrolls sideways');
+        const groups = new Map();
+        els.forEach(e => {
+          const r = e.getBoundingClientRect(), card = e.closest('.card').getBoundingClientRect();
+          if (r.left < card.left - 1 || r.right > card.right + 1) bad.push('outside card: ' + name(e));
+          if (!/INPUT|SELECT/.test(e.tagName) && !e.querySelector('.kw-list')) { // the keyword list scrolls on purpose
+            if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') bad.push('text wider than box: ' + name(e));
+            const text = document.createRange(); text.selectNodeContents(e); const tr = text.getBoundingClientRect();
+            if (tr.height && (tr.bottom > r.bottom + 1 || tr.top < r.top - 1)) bad.push('text taller than box: ' + name(e));
+          }
+          if (!groups.has(e.parentElement)) groups.set(e.parentElement, []);
+          groups.get(e.parentElement).push([e, r]);
+        });
+        groups.forEach(g => g.forEach(([a, x], i) => g.slice(i + 1).forEach(([b, y]) => {
+          if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) bad.push('overlap: ' + name(a) + ' / ' + name(b));
+        })));
+        const nav = document.querySelector('.nav').getBoundingClientRect(), tab = document.querySelector('.nav-btn.active').getBoundingClientRect();
+        if (tab.width && tab.right > Math.min(nav.right, innerWidth) + 1) bad.push('active tab is cut off');
+        if (bad.length) throw new Error(bad.length + ' problems: ' + bad.slice(0, 6).join(' | '));
+        return els.length + ' elements checked'`);
+    }
+  }
+  await resize(1280);
+  await step('rules: collapse, search, remove a keyword and undo', `
+    T.nav('categories'); openRulePanels.clear(); renderRules();
+    if (document.querySelector('#rulesList .kw-list')) throw new Error('should start collapsed');
+    const hdr = [...document.querySelectorAll('#rulesList .cat-tree-header')].find(h => h.textContent.includes('Cinema')); hdr.click();
+    if (document.querySelectorAll('#rulesList .kw-list').length !== 1) throw new Error('did not expand');
+    const s = document.getElementById('ruleSearch'); s.value = 'queen st'; s.dispatchEvent(new Event('input'));
+    if (document.querySelectorAll('#rulesList .kw-list li').length !== 1) throw new Error('search');
+    const has = () => rules.some(r => r.keywords.some(k => k.includes('queen st')));
+    document.querySelector('#rulesList .del-kw').click(); if (has()) throw new Error('not removed');
+    [...document.querySelectorAll('#toastHost .toast-action')].pop().click(); if (!has()) throw new Error('not restored');
+    s.value = ''; s.dispatchEvent(new Event('input'));
+    ({ categories, rules, xferKeywords } = window.__keep); openCatPanels.clear(); openRulePanels.clear();
+    renderXferTags(); renderCatTree(); renderRules(); renderCatSelects(); await saveState(); return true`);
   await step('delete transaction then undo', `
     T.nav('transactions'); document.getElementById('txSearch').value = ''; document.getElementById('txSearch').dispatchEvent(new Event('input'));
     const before = allTx.length;

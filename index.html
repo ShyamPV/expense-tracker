@@ -291,40 +291,33 @@
       </header>
       <section class="card half">
         <h2 class="card-title">Categories</h2>
-        <p class="card-note">Select a category to see its subcategories; select a subcategory to rename it.</p>
+        <p class="card-note">Select a category to rename or delete it and manage its subcategories. Select a subcategory to rename it.</p>
         <div id="catTreeWrap" class="cat-tree"></div>
         <div class="card-section">
           <h3 class="section-title">Add a category</h3>
           <div class="add-cat-row">
             <input type="text" id="newCatName" class="input" placeholder="Category name" aria-label="New category name">
-            <div class="color-pick" id="colorPick"></div>
             <button class="btn btn-sm" id="addCatBtn">Add</button>
+            <div class="color-pick" id="colorPick" role="group" aria-label="Colour"></div>
           </div>
         </div>
       </section>
       <section class="card half">
-        <h2 class="card-title">Automatic rules</h2>
-        <p class="card-note">Keywords are matched against the payee and memo; the longest matching keyword wins. Picking a category saves the full description as a keyword, so only identical descriptions follow it. Categories you pick by hand are never overwritten.</p>
+        <div class="card-title-row">
+          <h2 class="card-title">Automatic rules</h2>
+          <div class="card-controls">
+            <button class="btn btn-sm" id="tidyRulesBtn" title="Remove duplicate keywords">Tidy</button>
+            <button class="btn btn-sm" id="reapplyRulesBtn" title="Fix rules to match your hand-picked categories, then re-categorise the rest">Re-apply rules</button>
+          </div>
+        </div>
+        <p class="card-note" style="margin-top:0">A rule applies only when its whole keyword appears in the payee and memo; the longest matching keyword wins. Picking a category saves the full description as a keyword. Categories you pick by hand are never overwritten.</p>
         <div class="rules-toolbar">
           <input type="text" id="ruleKw" class="input" placeholder="Keywords, comma-separated" aria-label="Rule keywords">
           <select id="ruleCat" class="input" aria-label="Rule category"></select>
           <button class="btn btn-primary btn-sm" id="addRuleBtn">Add rule</button>
-          <button class="btn btn-sm" id="tidyRulesBtn" title="Remove duplicate keywords">Tidy</button>
-          <button class="btn btn-sm" id="reapplyRulesBtn" title="Fix rules to match your hand-picked categories, then re-categorise the rest">Re-apply rules</button>
         </div>
-        <div class="table-scroll">
-          <table class="rules-table">
-            <thead>
-              <tr>
-                <th>Keywords</th>
-                <th>Category</th>
-                <th>Matched</th>
-                <th><span class="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody id="rulesBody"></tbody>
-          </table>
-        </div>
+        <input type="search" id="ruleSearch" class="input" placeholder="Find a keyword or category" aria-label="Find a rule">
+        <div id="rulesList" class="cat-tree"></div>
       </section>
     </div>
 
