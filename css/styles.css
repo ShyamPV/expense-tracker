@@ -2021,6 +2021,9 @@ html.dark .period-tab.active, html.dark .tx-tab.active { background: #636366; bo
 .toolbar-filters { display: flex; align-items: center; gap: 12px 26px; flex-wrap: wrap; margin-top: 16px; }
 .filter-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .filter-group.grow { flex: 1; }
+.filter-group.full { flex: 1 0 100%; }
+.filter-group > .chip-strip.scroll { flex: 1; }
+.filter-group[hidden] { display: none; }
 .filter-label { font-size: 13px; font-weight: 500; color: var(--label-2); white-space: nowrap; }
 .period-stepper.small { gap: 0; }
 .stepper-label { font-size: 14px; font-weight: 600; min-width: 128px; text-align: center; }
@@ -2139,6 +2142,28 @@ html.dark .metrics.inline .metric { background: #242427; }
 .metric-value.net.neg { color: var(--neg); }
 #forecastSummary { margin: 16px 0 0; }
 
+/* ── Compare months or years (Insights) ───────────────────────── */
+#cmpPicks { margin-bottom: 14px; }
+.card-title-row #cmpMode { -webkit-mask-image: none; mask-image: none; }
+.cmp-pick { display: inline-flex; align-items: center; gap: 2px; }
+.cmp-lead { font-size: 15px; line-height: 1.5; color: var(--label); max-width: 80ch; margin-bottom: 10px; }
+.cmp-note { font-size: 13.5px; line-height: 1.5; color: var(--warn); margin: -4px 0 10px; }
+.cmp-table tbody th { padding: 10px; font-size: 14px; font-weight: 500; color: var(--label); text-align: left; white-space: normal; border-bottom: 1px solid var(--separator); min-width: 120px; }
+.cmp-table td { white-space: nowrap; }
+.cmp-table .cmp-total th, .cmp-table .cmp-total td { font-weight: 650; }
+.cmp-table .cmp-total:last-child > * { border-bottom: 1px solid var(--separator-strong); }
+.cmp-table tbody:last-child tr:last-child > * { border-bottom: 0; }
+.cmp-table .cmp-sub th { padding-left: 28px; font-weight: 400; color: var(--label-2); }
+.cmp-table .cmp-sub td { color: var(--label-2); }
+.cmp-cat { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+button.cmp-cat { cursor: pointer; }
+button.cmp-cat:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 3px; border-radius: 6px; }
+.cmp-zero { color: var(--label-3); }
+.cmp-change { font-weight: 600; }
+.cmp-change small { font-size: 12.5px; font-weight: 400; color: var(--label-2); }
+.cmp-table .cmp-change.good { color: var(--pos); }
+.cmp-table .cmp-change.bad { color: var(--neg); }
+
 /* ── Charts & lists ───────────────────────────────────────────── */
 .chart-wrap { position: relative; height: 230px; }
 .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 0; }
@@ -2160,6 +2185,10 @@ html.dark .metrics.inline .metric { background: #242427; }
 
 /* ── Tables ───────────────────────────────────────────────────── */
 .table-scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+/* about seven periods at a time; the header row stays put while the rest scrolls */
+.breakdown-scroll { max-height: 340px; overflow-y: auto; }
+.breakdown-scroll:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; border-radius: 8px; }
+.breakdown-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--separator); }
 .tx-table, .breakdown-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tx-table th, .breakdown-table th {
   padding: 8px 10px;
@@ -2481,6 +2510,12 @@ html.dark .cat-tree-item { background: #242427; }
   .rules-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
   .rules-toolbar input { grid-column: 1 / -1; }
   .breakdown-table td, .breakdown-table th { padding: 9px 6px; font-size: 13px; }
+  /* category names stay put while the months scroll sideways */
+  .cmp-table th:first-child { position: sticky; left: -4px; z-index: 1; background: var(--surface); min-width: 134px; max-width: 150px; overflow-wrap: break-word; }
+  .cmp-cat { gap: 6px; }
+  .cmp-table tbody th { padding: 9px 6px; font-size: 13px; }
+  .cmp-table .cmp-sub th { padding-left: 20px; }
+  .cmp-change small { display: block; }
   .list-toolbar { flex-direction: column; align-items: stretch; }
   .upload-grid { grid-template-columns: 1fr 1fr; }
   .upload-slot { min-height: 150px; }

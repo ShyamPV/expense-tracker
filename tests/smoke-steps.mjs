@@ -237,6 +237,81 @@ export async function steps({ step, load, sleep, resize }) {
     s.value = ''; s.dispatchEvent(new Event('input'));
     ({ categories, rules, xferKeywords } = window.__keep); openCatPanels.clear(); openRulePanels.clear();
     renderXferTags(); renderCatTree(); renderRules(); renderCatSelects(); await saveState(); return true`);
+  await step('breakdown by month scrolls in its card, with a fixed header and the selected month in view', `
+    const ids = [];
+    for (let i = 0; i < 36; i++) { const id = 'bd' + i, d = new Date(2021, i, 10); ids.push(id); savedTxMap[id] = { id, fp: id, account: 'cheque', date: isoDate(d), payee: 'HISTORY', memo: '', combined: 'HISTORY', amount: -10 }; }
+    rebuildAllTx(); T.nav('dashboard');
+    const box = document.getElementById('breakdownScroll'), rows = box.querySelectorAll('tbody tr').length;
+    if (rows < 36 || box.clientHeight > 340 || box.scrollHeight <= box.clientHeight) throw new Error(JSON.stringify([rows, box.clientHeight, box.scrollHeight]));
+    box.querySelector('[data-key="2021-02"]').click(); await T.sleep(30);
+    const b = box.getBoundingClientRect(), th = box.querySelector('th').getBoundingClientRect(), a = box.querySelector('.active-period').closest('tr').getBoundingClientRect();
+    if (activePeriod !== '2021-02' || a.top < th.bottom - 1 || a.bottom > b.bottom + 1 || Math.abs(th.top - b.top) > 1) throw new Error(JSON.stringify([activePeriod, b.top, th.top, a.top, a.bottom, b.bottom]));
+    ids.forEach(i => { delete savedTxMap[i]; }); periodIndex = 0; rebuildAllTx(); refreshDashboard();
+    return rows + ' months'`);
+  await step('overview main-category filter narrows figures, breakdown and the category chips', `
+    const mk = (id, category, amount) => ({ id, fp: id, account: 'cheque', date: '2026-12-05', payee: id, memo: '', combined: id, amount, category, manual: true });
+    [mk('mf1', 'Fuel', -40), mk('mf2', 'Parking', -5), mk('mf3', 'Rent', -300)].forEach(t => { savedTxMap[t.fp] = t; });
+    rebuildAllTx(); T.nav('dashboard');
+    const chip = m => document.querySelector('#dashMainChips [data-main="' + m + '"]');
+    const ids = () => getDashBaseTx().map(t => t.id).filter(i => i.startsWith('mf')).sort().join();
+    const expect = (want, what) => { if (ids() !== want) throw new Error(what + ': ' + ids()); };
+    periodMode = 'all'; buildPeriodList(); refreshDashboard(); expect('mf1,mf2,mf3', 'no filter');
+    chip('Transport').click(); expect('mf1,mf2', 'Transport');
+    if (document.querySelector('#dashMainChips [data-main]').dataset.main !== 'Transport') throw new Error('selected main category is not first');
+    if (getDashBaseTx().some(t => getCatParent(t.category) !== 'Transport')) throw new Error('other categories leaked in');
+    const cats = [...document.querySelectorAll('#dashCatAvailable [data-cat]')].map(c => c.dataset.cat);
+    if (!cats.includes('Fuel') || cats.includes('Rent')) throw new Error('chips ' + cats);
+    document.querySelector('#dashCatAvailable [data-cat="Fuel"]').click(); expect('mf1', 'Transport + Fuel');
+    chip('Housing').click(); chip('Transport').click(); expect('mf3', 'Housing only');
+    if (dashCatFilter.size) throw new Error('hidden category still selected');
+    renameCategory('Housing', 'Home'); refreshDashboard(); expect('mf3', 'after rename'); renameCategory('Home', 'Housing'); refreshDashboard();
+    document.querySelector('#dashMainChips .all').click(); expect('mf1,mf2,mf3', 'All');
+    ['mf1', 'mf2', 'mf3'].forEach(i => { delete savedTxMap[i]; }); periodMode = 'month'; rebuildAllTx(); refreshDashboard();
+    return cats`);
+  await step('insights: compare months, change, add and remove a month, open a category', `
+    const mk = (id, date, category, amount) => ({ id, fp: id, account: 'cheque', date, payee: id, memo: '', combined: id, amount, category, manual: true });
+    [mk('cm1', '2022-01-05', 'Fuel', -40), mk('cm2', '2022-02-05', 'Fuel', -60), mk('cm3', '2022-02-06', 'Parking', -15), mk('cm4', '2022-03-05', 'Rent', -300)].forEach(t => { savedTxMap[t.fp] = t; });
+    rebuildAllTx(); cmpPicked.month = []; T.nav('insights');
+    const latest = getMonthlyGroups().map(g => g.k).slice(-2);
+    if (cmpPicked.month.join() !== latest.join()) throw new Error('default months ' + cmpPicked.month);
+    const pick = (i, v) => { const s = document.querySelectorAll('#cmpPicks select')[i]; s.value = v; s.dispatchEvent(new Event('change')); };
+    pick(0, '2022-01'); pick(1, '2022-02');
+    const text = s => document.querySelector(s).textContent.replace(/\\s+/g, ' ').trim();
+    if (!text('.cmp-lead').includes('$35.00 more') || !text('.cmp-lead').includes('Transport (+$35.00)')) throw new Error(text('.cmp-lead'));
+    const row = n => [...document.querySelectorAll('.cmp-table tbody tr')].find(r => r.cells[0].textContent.trim() === n);
+    const vals = n => [...row(n).cells].slice(1).map(c => c.textContent.trim()).join('|');
+    if (vals('Transport') !== '$40.00|$75.00|+$35.00 +88%') throw new Error(vals('Transport'));
+    row('Transport').querySelector('button').click();
+    if (vals('Parking') !== '$0.00|$15.00|+$15.00') throw new Error(vals('Parking'));
+    document.getElementById('cmpAdd').click();
+    if (cmpPicked.month.length !== 3) throw new Error('month not added');
+    document.querySelector('#cmpPicks .sub-chip-del').click();
+    if (cmpPicked.month.length !== 2) throw new Error('month not removed');
+    cmpPicked.month = ['2022-01', '2022-02', '2022-03', latest[1]]; buildCompare(); return text('.cmp-lead')`);
+  await step('insights: compare years, warn about part years, months kept when switching back', `
+    const kept = cmpPicked.month.join();
+    document.querySelector('#cmpMode [data-mode="year"]').click();
+    const s = document.querySelectorAll('#cmpPicks select'); s[0].value = '2022'; s[0].dispatchEvent(new Event('change'));
+    const row = [...document.querySelectorAll('.cmp-table tbody tr')].find(r => r.cells[0].textContent.trim() === 'Spent');
+    if (cmpPicked.year[0] !== '2022' || row.cells[1].textContent !== '$415.00') throw new Error(cmpPicked.year + row.textContent);
+    const note = document.querySelector('.cmp-note').textContent;
+    if (!note.includes('2022 has transactions in 3 of 12 months')) throw new Error(note);
+    document.querySelector('#cmpMode [data-mode="month"]').click();
+    if (cmpPicked.month.join() !== kept) throw new Error('months lost');
+    return note`);
+  for (const width of [360, 768, 1280]) {
+    await resize(width);
+    await step('insights: four-month comparison fits its card at ' + width + 'px', `
+      const card = document.getElementById('cmpCard').getBoundingClientRect(), wrap = document.querySelector('#cmpBody .table-scroll').getBoundingClientRect();
+      const out = [...document.querySelectorAll('#cmpPicks > *, #cmpBody > *')].filter(e => { const r = e.getBoundingClientRect(); return r.left < card.left - 1 || r.right > card.right + 1; });
+      if (out.length || wrap.right > card.right + 1 || document.documentElement.scrollWidth > innerWidth) throw new Error('spills: ' + out.map(e => e.className) + ' page ' + document.documentElement.scrollWidth);
+      // category names may wrap between words but never inside one
+      const split = [...document.querySelectorAll('.cmp-table .cmp-cat > span:not(.dot):not(.cat-tree-chevron)')].filter(e => e.getClientRects().length && e.offsetHeight > 24 * e.textContent.trim().split(/\\s+/).length);
+      if (split.length) throw new Error('split words: ' + split.map(e => e.textContent));
+      return true`);
+  }
+  await resize(1280);
+  await step('compare months clean-up', `['cm1', 'cm2', 'cm3', 'cm4'].forEach(i => { delete savedTxMap[i]; }); cmpPicked.month = []; cmpPicked.year = []; openCmpCats.clear(); rebuildAllTx(); refreshInsights(); return cmpPicked.month`);
   await step('delete transaction then undo', `
     T.nav('transactions'); document.getElementById('txSearch').value = ''; document.getElementById('txSearch').dispatchEvent(new Event('input'));
     const before = allTx.length;

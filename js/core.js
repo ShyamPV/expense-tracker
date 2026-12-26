@@ -263,9 +263,35 @@ function assignFingerprints(acct, items) {
   return items;
 }
 
+// ── Period comparison (Insights) ─────────────────────────
+// Totals for each of `periods`, oldest first: all months ("2026-08") or all years ("2026"). parentOf maps a category to its main category.
+// Transfers are left out. Every `vals` array lines up with `periods`; `change` is last period minus first.
+// Returns { income, expense, net, cats: [{ name, vals, change, subs: [{ name, vals, change }] }] }, biggest change first.
+function comparePeriods(txs, periods, parentOf = c => c) {
+  const row = name => ({ name, vals: periods.map(() => 0) });
+  const income = row('income'), expense = row('expense'), mains = new Map();
+  for (const t of txs) {
+    if (t.type === 'transfer' || !t.dateObj) continue;
+    const i = periods.indexOf(monthKey(t.dateObj).slice(0, periods[0].length));
+    if (i < 0) continue;
+    if (t.type === 'income') { income.vals[i] += t.amount; continue; }
+    const amt = Math.abs(t.amount), cat = t.category || '', main = cat ? parentOf(cat) : '';
+    expense.vals[i] += amt;
+    if (!mains.has(main)) mains.set(main, { ...row(main), subs: new Map() });
+    const m = mains.get(main);
+    m.vals[i] += amt;
+    if (!m.subs.has(cat)) m.subs.set(cat, row(cat));
+    m.subs.get(cat).vals[i] += amt;
+  }
+  const done = r => { r.vals = r.vals.map(v => Math.round(v * 100) / 100); r.change = Math.round((r.vals[r.vals.length - 1] - r.vals[0]) * 100) / 100; return r; };
+  const sorted = map => [...map.values()].map(done).sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || Math.max(...b.vals) - Math.max(...a.vals));
+  const net = { name: 'net', vals: periods.map((_, i) => income.vals[i] - expense.vals[i]) };
+  return { income: done(income), expense: done(expense), net: done(net), cats: sorted(mains).map(m => ({ ...m, subs: sorted(m.subs) })) };
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
-    fmtAxis,
+    fmtAxis, comparePeriods,
     esc, fmt, isoDate, monthKey, parseDate, serialToDate, makeDate, isoWeek, parseAmount,
     normText, keywordMatches, exactKeywordFor, bestRuleIndex, isShortenedKeyword, tidyRules,
     findHeaderRow, makeHeaders, rowsToRecords, guessMapping, mapImportRows, assignFingerprints,

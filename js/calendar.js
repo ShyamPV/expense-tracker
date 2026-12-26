@@ -85,7 +85,7 @@ function expectedBills(until) {
     const last = txs[txs.length - 1];
     if ((latest - last.dateObj) / DAY_MS > gap * 1.6) return;                       // stopped happening
     recurring.add(k);
-    if (dashCatFilter.size && !dashCatFilter.has(last.category)) return;
+    if (!dashCatMatch(last.category)) return;
     for (let d = step[freq](last.dateObj); d <= until; d = step[freq](d)) {
       if (d > latest) bills.push({ date: d, key: isoDate(d), payee: last.payee || last.combined, amount: avg, category: last.category });
     }

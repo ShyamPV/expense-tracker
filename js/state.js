@@ -43,6 +43,7 @@ let xferKeywords = [];
 let periodMode = 'month', periodIndex = 0, periodList = [], activePeriod = null;
 let dashAcctFilter = new Set();  // populated after accounts load
 let dashCatFilter = new Set();
+let dashMainFilter = new Set(); // main categories; combines with dashCatFilter (see dashCatMatch)
 
 // Transactions page state
 let txAcctFilter = new Set();    // populated after accounts load

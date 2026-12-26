@@ -173,3 +173,25 @@ test('fmtAxis gives compact, never-NaN axis labels', () => {
   assert.equal(C.fmtAxis(2500000), '$2.5m');
   assert.equal(C.fmtAxis(0), '$0');
 });
+
+test('comparePeriods: totals, transfers left out, subcategories, biggest change first', () => {
+  const tx = (y, m, amount, category, type = amount < 0 ? 'expense' : 'income') => ({ dateObj: new Date(y, m - 1, 9), amount, category, type });
+  const parent = c => (['Fuel', 'Parking'].includes(c) ? 'Transport' : c);
+  const txs = [
+    tx(2026, 10, 1000, 'Salary'), tx(2026, 10, -50, 'Fuel'), tx(2026, 10, -300, 'Rent'),
+    tx(2026, 11, -999, 'Rent'),                            // a month that wasn't asked for
+    tx(2026, 12, 900, 'Salary'), tx(2026, 12, -20.1, 'Fuel'), tx(2026, 12, -100.2, 'Parking'), tx(2026, 12, -300, 'Rent'), tx(2026, 12, -7, ''),
+    tx(2026, 12, -5000, 'Transfer', 'transfer'), { dateObj: null, amount: -1, type: 'expense', category: 'Rent' },
+    tx(2025, 3, -80, 'Fuel'),
+  ];
+  const r = C.comparePeriods(txs, ['2026-10', '2026-12'], parent);
+  const y = C.comparePeriods(txs, ['2025', '2026'], parent);
+  assert.deepEqual(y.expense.vals, [80, 1776.3]);
+  assert.deepEqual(y.income.vals, [0, 1900]);
+  assert.deepEqual(r.income.vals, [1000, 900]);
+  assert.deepEqual(r.expense.vals, [350, 427.3]);
+  assert.equal(r.expense.change, 77.3);
+  assert.deepEqual(r.net.vals, [650, 472.7]);
+  assert.deepEqual(r.cats.map(c => [c.name, c.change]), [['Transport', 70.3], ['', 7], ['Rent', 0]]);
+  assert.deepEqual(r.cats[0].subs.map(s => [s.name, s.vals]), [['Parking', [0, 100.2]], ['Fuel', [50, 20.1]]]);
+});

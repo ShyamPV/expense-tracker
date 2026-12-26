@@ -106,7 +106,11 @@
             <span class="filter-label">Accounts</span>
             <div id="dashAcctChips" class="chip-strip"></div>
           </div>
-          <div class="filter-group grow">
+          <div class="filter-group grow" id="dashMainGroup">
+            <span class="filter-label">Main categories</span>
+            <div class="chip-strip scroll" id="dashMainChips"></div>
+          </div>
+          <div class="filter-group full">
             <span class="filter-label">Categories</span>
             <div class="chip-strip scroll">
               <div id="dashCatSelected" class="chip-run"></div>
@@ -187,7 +191,7 @@
         </section>
         <section class="card">
           <h2 class="card-title" id="breakdownTitle">Period breakdown</h2>
-          <div class="table-scroll">
+          <div class="table-scroll breakdown-scroll" id="breakdownScroll" tabindex="0" role="region" aria-labelledby="breakdownTitle">
             <table class="breakdown-table">
               <thead>
                 <tr>
@@ -325,9 +329,21 @@
     <div id="page-insights" class="page">
       <header class="page-head">
         <h1>Insights</h1>
-        <p>How your months compare, and where spending is heading.</p>
+        <p>How your months and years compare, and where spending is heading.</p>
       </header>
       <div class="metrics" id="insightsMetrics"></div>
+
+      <section class="card" id="cmpCard">
+        <div class="card-title-row">
+          <h2 class="card-title">Compare</h2>
+          <div class="segmented" id="cmpMode" role="group" aria-label="Compare by">
+            <button type="button" class="period-tab active" data-mode="month" aria-pressed="true">Months</button>
+            <button type="button" class="period-tab" data-mode="year" aria-pressed="false">Years</button>
+          </div>
+        </div>
+        <div class="card-controls" id="cmpPicks"></div>
+        <div id="cmpBody"></div>
+      </section>
 
       <section class="card half">
         <div class="card-title-row">

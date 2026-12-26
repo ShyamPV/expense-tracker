@@ -64,8 +64,31 @@ function renderDashAcctChips() {
   });
 }
 
+// Does a category pass the overview's main-category and category filters? (nothing selected = everything passes)
+function dashCatMatch(cat) {
+  return (!dashMainFilter.size || dashMainFilter.has(getCatParent(cat))) && (!dashCatFilter.size || dashCatFilter.has(cat));
+}
+function renderDashMainChips(mains) {
+  const wrap = document.getElementById('dashMainChips');
+  document.getElementById('dashMainGroup').hidden = !mains.length;
+  const all = !dashMainFilter.size; // selected ones come first so they stay visible
+  wrap.innerHTML = `<button type="button" class="chip cat-chip all${all ? ' on' : ''}" aria-pressed="${all}">All</button>`
+    + [...mains.filter(m => dashMainFilter.has(m)), ...mains.filter(m => !dashMainFilter.has(m))].map(m => { const on = dashMainFilter.has(m); return `<button type="button" class="chip cat-chip${on ? ' on' : ''}" data-main="${esc(m)}" style="--c:${getCatColor(m)}" aria-pressed="${on}"><span class="dot"></span>${esc(m)}</button>`; }).join('');
+  wrap.scrollLeft = 0;
+  wrap.querySelectorAll('.chip').forEach(chip => chip.onclick = () => {
+    const m = chip.dataset.main;
+    if (m === undefined) dashMainFilter.clear();
+    else if (!dashMainFilter.delete(m)) dashMainFilter.add(m);
+    // drop category picks that the main-category choice now hides
+    if (dashMainFilter.size) [...dashCatFilter].forEach(c => { if (!dashMainFilter.has(getCatParent(c))) dashCatFilter.delete(c); });
+    refreshDashboard();
+  });
+}
+
 function buildDashCatChips() {
-  const cats = [...new Set(allTx.filter(t => t.type !== 'transfer' && t.category).map(t => t.category))].sort();
+  const used = [...new Set(allTx.filter(t => t.type !== 'transfer' && t.category).map(t => t.category))].sort();
+  renderDashMainChips([...new Set([...used.map(getCatParent), ...dashMainFilter])].sort());
+  const cats = used.filter(c => !dashMainFilter.size || dashMainFilter.has(getCatParent(c))); // only those under the chosen main categories
   const availWrap = document.getElementById('dashCatAvailable');
   const selWrap = document.getElementById('dashCatSelected');
   if (!availWrap || !selWrap) return;
@@ -139,7 +162,7 @@ function getDashBaseTx() {
     if (t.type === 'transfer') return false;
     if (!dashAcctFilter.has(t.account)) return false;
     if (periodMode !== 'all' && activePeriod && pKey(t) !== activePeriod) return false;
-    if (dashCatFilter.size > 0 && !dashCatFilter.has(t.category)) return false;
+    if (!dashCatMatch(t.category)) return false;
     return true;
   });
 }
@@ -449,7 +472,7 @@ function buildCatList() {
 function buildBreakdown() {
   const gMode = periodMode === 'all' ? 'month' : periodMode;
   const groups = {};
-  allTx.filter(t => t.type !== 'transfer' && dashAcctFilter.has(t.account) && (dashCatFilter.size === 0 || dashCatFilter.has(t.category))).forEach(t => {
+  allTx.filter(t => t.type !== 'transfer' && dashAcctFilter.has(t.account) && dashCatMatch(t.category)).forEach(t => {
     if (!t.dateObj) return;
     const d = t.dateObj;
     let k = gMode === 'year' ? String(d.getFullYear()) : gMode === 'week' ? isoWeek(d) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -471,6 +494,13 @@ function buildBreakdown() {
   <td style="text-align:right;font-weight:600;color:${net >= 0 ? 'var(--pos)' : 'var(--neg)'}">${net < 0 ? '-' : ''}${fmt(net)}</td>
 </tr>`;
   }).join('');
+  // keep the selected period in view inside the scrolling list (never moves the page itself)
+  const box = document.getElementById('breakdownScroll'), act = box.querySelector('.active-period')?.closest('tr');
+  if (act) {
+    const b = box.getBoundingClientRect(), r = act.getBoundingClientRect(), head = box.querySelector('thead').offsetHeight;
+    if (r.top < b.top + head) box.scrollTop -= b.top + head - r.top;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  }
   document.querySelectorAll('.period-badge[data-key]').forEach(b => b.onclick = () => {
     const k = b.dataset.key;
     if (periodMode === 'all') {

@@ -114,7 +114,7 @@ function removeCategoryNames(names) {
   const s = new Set(names);
   Object.values(savedTxMap).forEach(t => { if (s.has(t.category)) { t.category = ''; t.manual = false; } });
   rules = rules.filter(r => !s.has(r.category));
-  names.forEach(n => { delete budgets[n]; dashCatFilter.delete(n); });
+  names.forEach(n => { delete budgets[n]; dashCatFilter.delete(n); dashMainFilter.delete(n); });
   saveState(); rebuildAllTx(); renderCatTree(); renderCatSelects(); renderRules();
 }
 
@@ -138,6 +138,7 @@ function renameCategory(oldName, newName) {
   rules.forEach(r => { if (r.category === oldName) r.category = newName; });
   if (budgets[oldName] !== undefined) { budgets[newName] = budgets[oldName]; delete budgets[oldName]; }
   if (dashCatFilter.delete(oldName)) dashCatFilter.add(newName);
+  if (dashMainFilter.delete(oldName)) dashMainFilter.add(newName);
   if (txCatFilterVal === oldName) txCatFilterVal = newName;
   saveState(); rebuildAllTx(); renderCatTree(); renderCatSelects(); renderRules();
 }

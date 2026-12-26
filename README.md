@@ -40,11 +40,13 @@ This app lets you:
 - Filter by:
   - time period: month, week, year, or all time
   - account
+  - main category (which narrows the category list to its subcategories)
   - category
 - See spending by category in charts and breakdowns
 - Review recent transactions and category totals
 
 ### 4. Insights and analytics
+- Compare two to four months, or years, side by side: money in, spent, left over and each category, with the change between them (open a main category for its subcategories)
 - Monthly savings rate tracking
 - Spending trends by category
 - Category comparison charts

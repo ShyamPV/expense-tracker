@@ -4,6 +4,7 @@
 function refreshInsights() {
   if (!document.getElementById('page-insights').classList.contains('active')) return;
   buildInsightsMetrics();
+  buildCompare();
   buildSavingsRateChart();
   populateTrendCatSelect();
   buildTrendChart();
@@ -45,6 +46,97 @@ function buildInsightsMetrics() {
 <div class="metric"><div class="metric-label">Avg savings rate</div><div class="metric-value ${avgRate >= 20 ? 'income' : avgRate >= 0 ? '' : 'expense'}" style="${avgRate < 20 && avgRate >= 0 ? 'color:var(--warn)' : ''}">${avgRate}%</div></div>
 <div class="metric"><div class="metric-label">Best month</div><div class="metric-value" style="font-size:16px;color:var(--pos)">${mLabel(best.k)} <span style="font-size:13px">${best.rate}%</span></div></div>
 <div class="metric"><div class="metric-label">Worst month</div><div class="metric-value" style="font-size:16px;color:var(--neg)">${mLabel(worst.k)} <span style="font-size:13px">${worst.rate}%</span></div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// COMPARE MONTHS OR YEARS
+// ═══════════════════════════════════════════════════════
+const CMP_MAX = 4;
+let cmpMode = 'month';          // 'month' or 'year'
+const cmpPicked = { month: [], year: [] }; // chosen periods, oldest first
+const openCmpCats = new Set();  // main categories showing their subcategories
+
+function buildCompare() {
+  const isYear = cmpMode === 'year';
+  const months = getMonthlyGroups().map(g => g.k); // oldest first
+  const all = isYear ? [...new Set(months.map(k => k.slice(0, 4)))] : months;
+  document.querySelectorAll('#cmpMode button').forEach(b => {
+    const on = b.dataset.mode === cmpMode;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+    b.onclick = () => { cmpMode = b.dataset.mode; buildCompare(); };
+  });
+  const card = document.getElementById('cmpBody'), picks = document.getElementById('cmpPicks');
+  if (all.length < 2) {
+    picks.innerHTML = '';
+    card.innerHTML = `<p class="empty-note">Import transactions from at least two ${cmpMode}s to compare them.</p>`;
+    return;
+  }
+  let sel = [...new Set(cmpPicked[cmpMode])].filter(k => all.includes(k)).sort();
+  if (sel.length < 2) sel = all.slice(-2);
+  cmpPicked[cmpMode] = sel;
+  const L = k => (isYear ? k : monthKeyLabel(k, 'long')), S = k => (isYear ? k : monthKeyLabel(k));
+  const redraw = focus => { sel.sort(); buildCompare(); if (focus) document.querySelector(focus)?.focus(); };
+
+  picks.innerHTML = sel.map((k, i) => `<span class="cmp-pick"><select class="period-select" data-i="${i}" aria-label="${isYear ? 'Year' : 'Month'} ${i + 1}">${all.slice().reverse().map(m => `<option value="${m}"${m === k ? ' selected' : sel.includes(m) ? ' disabled' : ''}>${L(m)}</option>`).join('')}</select>${sel.length > 2 ? `<button type="button" class="sub-chip-del" data-i="${i}" aria-label="Remove ${L(k)}">${icon('x', { size: 14 })}</button>` : ''}</span>`).join('')
+    + (sel.length < Math.min(CMP_MAX, all.length) ? `<button type="button" class="btn btn-sm" id="cmpAdd">Add ${cmpMode}</button>` : '');
+  picks.querySelectorAll('select').forEach(s => s.onchange = () => { const v = s.value; sel[+s.dataset.i] = v; sel.sort(); redraw(`#cmpPicks select[data-i="${sel.indexOf(v)}"]`); });
+  picks.querySelectorAll('.sub-chip-del').forEach(b => b.onclick = () => { sel.splice(+b.dataset.i, 1); redraw('#cmpAdd'); });
+  const add = document.getElementById('cmpAdd');
+  // add the latest period before the earliest one chosen, or else the latest one not chosen yet
+  if (add) add.onclick = () => {
+    const free = all.filter(m => !sel.includes(m)), v = free.filter(m => m < sel[0]).pop() || free.pop();
+    sel.push(v); sel.sort(); redraw(`#cmpPicks select[data-i="${sel.indexOf(v)}"]`);
+  };
+
+  const r = comparePeriods(allTx, sel, getCatParent);
+  const first = sel[0], last = sel[sel.length - 1];
+  const money = v => (v < 0 ? '-' : '') + fmt(v);
+  const signed = v => (v > 0 ? '+' : v < 0 ? '-' : '') + fmt(v);
+  // goodUp: rising is good (income, left over); for spending, falling is good
+  const change = (x, goodUp) => {
+    if (!x.change) return '<td class="num cmp-change">No change</td>';
+    const a = x.vals[0], pct = a > 0 && x.name !== 'net' ? ` <small>${x.change > 0 ? '+' : ''}${Math.round(x.change / a * 100)}%</small>` : '';
+    return `<td class="num cmp-change ${(x.change > 0) === goodUp ? 'good' : 'bad'}">${signed(x.change)}${pct}</td>`;
+  };
+  const cells = x => x.vals.map(v => `<td class="num">${v ? money(v) : '<span class="cmp-zero">$0.00</span>'}</td>`).join('');
+  const total = (label, x, goodUp) => `<tr class="cmp-total"><th scope="row">${label}</th>${cells(x)}${change(x, goodUp)}</tr>`;
+  const catRow = c => {
+    const hasSubs = c.subs.some(s => s.name !== c.name), open = hasSubs && openCmpCats.has(c.name), label = esc(c.name || 'No category');
+    const dot = `<span class="dot" style="background:${getCatColor(c.name)}"></span>`;
+    return `<tr><th scope="row">${hasSubs
+      ? `<button type="button" class="cmp-cat" data-cat="${esc(c.name)}" aria-expanded="${open}">${dot}<span>${label}</span><span class="cat-tree-chevron${open ? ' open' : ''}">${icon('chevron-right', { size: 14 })}</span></button>`
+      : `<span class="cmp-cat">${dot}<span>${label}</span></span>`}</th>${cells(c)}${change(c, false)}</tr>`
+      + (open ? c.subs.map(s => `<tr class="cmp-sub"><th scope="row">${s.name === c.name ? `${label} (general)` : esc(s.name)}</th>${cells(s)}${change(s, false)}</tr>`).join('') : '');
+  };
+
+  // one-line answer first, then the table that explains it
+  const d = r.expense.change;
+  const names = list => list.slice(0, 2).map(c => `${esc(c.name || 'No category')} (${signed(c.change)})`).join(' and ');
+  const up = r.cats.filter(c => c.change > 0), down = r.cats.filter(c => c.change < 0);
+  const lead = d ? `You spent <strong>${fmt(d)} ${d > 0 ? 'more' : 'less'}</strong> in ${L(last)} than in ${L(first)}.` : `You spent the same in ${L(last)} as in ${L(first)}.`;
+  const why = [up.length ? `Biggest increase${up.length > 1 ? 's' : ''}: ${names(up)}.` : '', down.length ? `Biggest decrease${down.length > 1 ? 's' : ''}: ${names(down)}.` : ''].filter(Boolean).join(' ');
+  // the newest month is often only part-way through, which makes it look cheaper than it is
+  const newest = allTx.reduce((m, t) => (t.dateObj && t.dateObj > m ? t.dateObj : m), new Date(0));
+  const partial = !isYear && monthKey(newest) === last && newest.getDate() < new Date(newest.getFullYear(), newest.getMonth() + 1, 0).getDate() - 3
+    ? `<p class="cmp-note">${L(last)} only has transactions up to ${fmtDate({ dateObj: newest })}, so it may not be a full month.</p>` : '';
+  // years with months missing aren't a like-for-like comparison: say so
+  const short = isYear ? sel.map(y => [y, months.filter(m => m.startsWith(y)).length]).filter(([, n]) => n < 12) : [];
+  const missing = short.length ? `<p class="cmp-note">Not a full-year comparison: ${short.map(([y, n]) => `${y} has transactions in ${n} of 12 months`).join('; ')}.</p>` : '';
+
+  card.innerHTML = `<p class="cmp-lead">${lead} ${why}</p>${partial}${missing}
+<div class="table-scroll"><table class="breakdown-table cmp-table">
+  <thead><tr><th scope="col"><span class="sr-only">Category</span></th>${sel.map(k => `<th scope="col" class="num">${S(k)}</th>`).join('')}<th scope="col" class="num">${sel.length > 2 ? `Change since ${S(first)}` : 'Change'}</th></tr></thead>
+  <tbody>${total('Money in', r.income, true)}${total('Spent', r.expense, false)}${total('Left over', r.net, true)}</tbody>
+  <tbody>${r.cats.map(catRow).join('')}</tbody>
+</table></div>`;
+  card.querySelectorAll('button.cmp-cat').forEach(b => b.onclick = () => {
+    const c = b.dataset.cat;
+    if (!openCmpCats.delete(c)) openCmpCats.add(c);
+    const x = card.querySelector('.table-scroll').scrollLeft;
+    buildCompare();
+    card.querySelector('.table-scroll').scrollLeft = x;
+    [...card.querySelectorAll('button.cmp-cat')].find(e => e.dataset.cat === c)?.focus();
+  });
 }
 
 function buildSavingsRateChart() {

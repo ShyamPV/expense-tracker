@@ -91,7 +91,7 @@ document.getElementById('resetAllBtn').onclick = async () => {
   if (!await confirmDialog({ title: 'Reset all data?', message: 'This removes every account, category, rule, budget and transaction from this browser.\nThis cannot be undone — export a backup first if unsure.', confirmLabel: 'Reset everything', danger: true })) return;
   try { await Store.clear(); } catch (e) { console.warn('Clear failed', e); }
   applyState({});
-  dashCatFilter.clear();
+  dashCatFilter.clear(); dashMainFilter.clear();
   saveState(); rebuildAllTx(); renderAll();
   renderDashAcctChips(); renderTxAcctChips(); updateSavedTxInfo();
   toast('All data has been reset.');
