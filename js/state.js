@@ -19,6 +19,7 @@ const DEFAULT_CATEGORIES = [
   { name: 'Other', color: '#8E8E93', subs: [] },
 ];
 const DEFAULT_XFER_KEYWORDS = ['transfer', 'trf', 'xfer', 'to savings', 'from savings', 'to cheque', 'to joint', 'weekly allowance', 'auto transfer'];
+const XFER_CATEGORY = 'Transfer'; // category shown on transfers; picking it by hand adds a transfer keyword
 const CAT_COLORS = ['#FF3B30', '#34C759', '#007AFF', '#FF9500', '#5856D6', '#FF2D55', '#30B0C7', '#AF52DE', '#A2845E', '#00C7BE', '#FFCC00', '#32ADE6'];
 // Colours used by earlier versions → their Apple system colour equivalents (one-time migration in app.js).
 const LEGACY_COLOR_MAP = { '#D85A30': '#FF3B30', '#1D9E75': '#34C759', '#378ADD': '#007AFF', '#BA7517': '#FF9500', '#533AB7': '#5856D6', '#D4537E': '#FF2D55', '#639922': '#30B0C7', '#5E6AD2': '#AF52DE', '#E24B4A': '#A2845E', '#0F6E56': '#00C7BE', '#C47D0E': '#FFCC00', '#7B61FF': '#32ADE6', '#888': '#8E8E93', '#888888': '#8E8E93' };

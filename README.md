@@ -30,7 +30,8 @@ This app lets you:
 ### 2. Transfer detection
 - Flag transactions as transfers based on configurable keywords
 - Exclude transfers from totals and summaries
-- Manage transfer keywords from the Import page
+- Pick **Transfer** as a transaction's category to add its description to the transfer keywords; every matching transaction, already saved or imported later, becomes a transfer (with Undo)
+- Manage transfer keywords from the Import page, which also has a short how-to guide
 
 ### 3. Overview
 - A month calendar of daily spending: recurring bills show as solid capsules on the days they were paid, and bills expected after your latest import as dashed capsules (step forward a month to see what's coming)
